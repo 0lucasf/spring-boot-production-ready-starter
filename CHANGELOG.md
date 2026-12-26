@@ -6,6 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
+### Added
+
+- Actuator liveness/readiness probes (readiness includes the database);
+  only `health` is exposed, with no details or components.
+- Graceful shutdown (`server.shutdown=graceful`, Compose grace period)
+  and structured ECS JSON console logs.
+- Fail-fast production configuration validation: blank `DB_PASSWORD` is
+  rejected for PostgreSQL, incoherent pool/timeout settings are rejected,
+  and the `pgtest` profile only runs against a database named `*test*`.
+- CycloneDX SBOM generated on `package` (all scopes) and scanned by Trivy
+  in CI; Dependabot for Maven, Docker and GitHub Actions (review + green
+  CI required, nothing auto-merges).
+- Regression tests: health endpoints, negative configuration, and the
+  production `application.properties` validated directly (25 tests total).
+
+### Fixed
+
+- Docker CI check no longer accepts HTTP 404/500/503 as "app is up": it
+  requires readiness `200` with `"status":"UP"`, verifies liveness, hidden
+  actuator endpoints, structured logs, database-outage recovery without
+  restart, and clean graceful-shutdown exit code.
+- `DB_PASSWORD` no longer defaults to empty in production or `pgtest`
+  configuration; Flyway `clean` is disabled everywhere.
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

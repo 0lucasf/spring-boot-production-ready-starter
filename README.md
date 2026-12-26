@@ -28,13 +28,25 @@ mocks.
 - **HikariCP pool** with environment-tunable size and timeouts
   (`DB_POOL_MAX`, `DB_CONNECTION_TIMEOUT_MS`, …) and coherent defaults.
 - **No hardcoded credentials**: database settings come from `DB_URL`,
-  `DB_USERNAME`, and a mandatory `DB_PASSWORD` with no default.
+  `DB_USERNAME`, and a mandatory `DB_PASSWORD` with no default; blank
+  passwords and incoherent pool/timeout settings fail fast at startup.
+- **Health probes**: Actuator `liveness` (process) and `readiness`
+  (process + database) endpoints; only `health` is exposed, with no
+  details or components, so internals do not leak.
+- **Graceful shutdown + structured logs**: in-flight requests finish on
+  SIGTERM; console logs are ECS JSON for aggregators.
+- **SBOM + dependency automation**: CycloneDX SBOM on every package,
+  Trivy-scanned in CI (transitive and dev/test scopes included);
+  Dependabot proposes Maven/Docker/Actions updates weekly, each needing
+  review and green CI.
 - **Docker**: multi-stage build, Alpine JRE runtime, non-root user
   (`nobody`), images pinned by digest; Compose with a database healthcheck
   and loopback-only published ports.
 - **GitHub Actions** (actions pinned by SHA, least-privilege permissions):
   1. integration tests against **real PostgreSQL over TCP**;
-  2. Docker image build + Compose stack answering HTTP;
+  2. Docker image build + Compose stack: readiness must return HTTP 200
+     `UP` (404/500/503 fail), database outage/recovery without restart,
+     structured logs, and clean graceful-shutdown exit;
   3. crash recovery: PostgreSQL is `SIGKILL`ed on a disposable volume and
      the suite must pass again against the recovered database;
   4. Trivy audit of the image (HIGH/CRITICAL fail the job) plus secret and
@@ -55,6 +67,7 @@ flowchart LR
     subgraph App["Spring Boot 4.1.4 · Java 21"]
         JPA["Spring Data JPA<br/>HikariCP pool"]
         FLY["Flyway migrations<br/>ddl-auto=validate"]
+        ACT["Actuator probes<br/>liveness / readiness"]
     end
     DB[("PostgreSQL 16<br/>digest-pinned image")]
     App -->|JDBC, env credentials| DB
@@ -74,12 +87,12 @@ Requirements: JDK 21, or Docker for the full stack.
 # Full stack with Docker Compose (password is mandatory, no default)
 export DB_PASSWORD='<choose-a-strong-password>'
 docker compose up --build
-# app on http://127.0.0.1:8080
+# readiness: curl http://127.0.0.1:8080/actuator/health/readiness
 
 # Integration tests against real PostgreSQL
 docker compose up -d db
-DB_URL=jdbc:postgresql://127.0.0.1:54329/starter DB_USERNAME=app \
-  ./mvnw -Dspring.profiles.active=pgtest test
+DB_NAME=starter_test DB_URL=jdbc:postgresql://127.0.0.1:54329/starter_test \
+  DB_USERNAME=app ./mvnw -Dspring.profiles.active=pgtest test
 docker compose down -v
 ```
 
@@ -104,7 +117,9 @@ See `.env.example`. Never commit a real `.env`.
 
 ## Tests
 
-11 integration tests cover connection and persistence, update and delete,
+25 tests cover health probes and hidden actuator endpoints, negative
+configuration (blank password, incoherent pool, non-test database),
+production configuration validated directly, plus connection and persistence, update and delete,
 commit and rollback, a mid-transaction failure leaving no partial data, SQL
 errors not poisoning the pool, concurrent inserts, optimistic locking
 (including 16 threads updating the same row — exactly one wins), pool
@@ -118,9 +133,10 @@ push by CI.
 
 ## Security
 
-See [SECURITY.md](SECURITY.md). Highlights: no default password, non-root
-container, digest-pinned images, SHA-pinned actions, least-privilege CI
-permissions, and Trivy gating on HIGH/CRITICAL findings.
+See [SECURITY.md](SECURITY.md). Highlights: no default or blank password,
+health-only actuator exposure, non-root container, digest-pinned images,
+SHA-pinned actions, least-privilege CI permissions, SBOM generation, and
+Trivy gating on HIGH/CRITICAL findings.
 
 ## Contributing
 

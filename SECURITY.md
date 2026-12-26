@@ -13,14 +13,22 @@ initial response within a few days.
 
 ## Security defaults in this starter
 
-- No default database password: `DB_PASSWORD` is required and has no fallback.
+- No default database password: `DB_PASSWORD` is required, has no fallback,
+  and blank values are rejected at startup for PostgreSQL.
+- Only the Actuator `health` endpoint is exposed (liveness/readiness probes,
+  no details/components); `env`, `metrics`, `beans` etc. return 404.
+- Flyway `clean` is disabled; integration tests refuse to run against a
+  database whose name does not contain `test`.
 - Credentials only via environment variables; `.env` files are git-ignored.
 - Container runs as a non-root user; published ports bind to loopback only.
 - Docker images are pinned by digest; GitHub Actions are pinned by SHA with
   least-privilege `permissions`.
 - Maven Wrapper verifies the Maven distribution with `distributionSha256Sum`.
-- CI runs Trivy on the built image and fails on HIGH/CRITICAL findings, and
-  scans the repository for secrets and misconfigurations.
+- CI runs Trivy on the built image and on the CycloneDX SBOM (transitive
+  and dev/test dependencies included), failing on HIGH/CRITICAL findings,
+  and scans the repository for secrets and misconfigurations.
+- Dependabot proposes Maven/Docker/Actions updates weekly; each update
+  needs maintainer review and a fully green CI before merging.
 
 These defaults reduce risk; they do not replace an application-level security
 review (authentication, authorization, input validation, TLS, backups).
