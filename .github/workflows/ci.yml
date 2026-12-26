@@ -135,8 +135,7 @@ jobs:
     timeout-minutes: 20
     env:
       DB_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
-      DB_NAME: starter_test
-      DB_URL: jdbc:postgresql://127.0.0.1:54329/starter_test
+      DB_URL: jdbc:postgresql://127.0.0.1:54330/starter_test
       DB_USERNAME: app
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -144,29 +143,29 @@ jobs:
         with: { distribution: temurin, java-version: "21", cache: maven }
       - name: Start disposable PostgreSQL
         run: |
-          docker compose up -d db
+          docker compose -f compose.test.yaml up -d db
           for i in $(seq 1 30); do
-            if docker compose exec -T db pg_isready -U app -d starter_test; then break; fi
+            if docker compose -f compose.test.yaml exec -T db pg_isready -U app -d starter_test; then break; fi
             sleep 2
           done
       - name: Suite before crash (Flyway creates schema)
         run: ./mvnw -B -Dspring.profiles.active=pgtest test
       - name: Write crash marker
         run: |
-          docker compose exec -T db psql -U app -d starter_test -v ON_ERROR_STOP=1 \
+          docker compose -f compose.test.yaml exec -T db psql -U app -d starter_test -v ON_ERROR_STOP=1 \
             -c "create table crash_marker (id int primary key, value text);" \
             -c "insert into crash_marker values (1, 'before-crash');" \
             -c "checkpoint;"
       - name: Abrupt shutdown (SIGKILL)
-        run: docker compose kill db && docker compose ps -a
+        run: docker compose -f compose.test.yaml kill db && docker compose -f compose.test.yaml ps -a
       - name: Restart on same volume and verify marker
         run: |
-          docker compose up -d db
+          docker compose -f compose.test.yaml up -d db
           for i in $(seq 1 30); do
-            if docker compose exec -T db pg_isready -U app -d starter_test; then break; fi
+            if docker compose -f compose.test.yaml exec -T db pg_isready -U app -d starter_test; then break; fi
             sleep 2
           done
-          value=$(docker compose exec -T db psql -U app -d starter_test -tA \
+          value=$(docker compose -f compose.test.yaml exec -T db psql -U app -d starter_test -tA \
             -c "select value from crash_marker where id = 1;")
           echo "marker after crash: $value"
           test "$value" = "before-crash"
@@ -174,7 +173,7 @@ jobs:
         run: ./mvnw -B -Dspring.profiles.active=pgtest test
       - name: Clean up disposable volume
         if: always()
-        run: docker compose down -v
+        run: docker compose -f compose.test.yaml down -v
 
   dependency-audit:
     name: Vulnerability audit (Trivy)
