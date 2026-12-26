@@ -117,7 +117,11 @@ jobs:
           code=$(docker compose ps -a --format json app | python3 -c \
             "import json,sys; print(json.load(sys.stdin)['ExitCode'])")
           echo "app exit code after SIGTERM: $code"
-          test "$code" = "0"
+          # JVM exits 143 on SIGTERM even after a clean graceful shutdown;
+          # the proof is the log line plus stopping well within the grace
+          # period (a forced SIGKILL would be 137).
+          test "$code" = "0" || test "$code" = "143"
+          docker compose logs app | grep -q "Graceful shutdown complete"
       - name: Status and logs
         if: always()
         run: docker compose ps && docker compose logs --tail=100
@@ -181,7 +185,10 @@ jobs:
       - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with: { distribution: temurin, java-version: "21", cache: maven }
       - name: Generate CycloneDX SBOM (all scopes, incl. test/dev)
-        run: ./mvnw -B -DskipTests package && ls -la target/bom.json
+        run: |
+          ./mvnw -B -DskipTests package
+          cp target/classes/META-INF/sbom/application.cdx.json target/bom.json
+          ls -la target/bom.json
       - name: Upload SBOM
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
