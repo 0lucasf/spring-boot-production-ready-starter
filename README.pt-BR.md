@@ -1,0 +1,132 @@
+# Spring Boot Production-Ready Starter
+
+[![CI](https://github.com/0lucasf/spring-boot-production-ready-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/0lucasf/spring-boot-production-ready-starter/actions/workflows/ci.yml)
+[![Java 21](https://img.shields.io/badge/Java-21_LTS-orange)](https://openjdk.org/projects/jdk/21/)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.4-brightgreen)](https://spring.io/projects/spring-boot)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](https://www.postgresql.org/)
+[![Licença: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+[English](README.md)
+
+Base pequena e orientada a produção para aplicações Java: Spring Boot em
+Java 21 LTS, PostgreSQL, migrações Flyway, Docker Compose e um CI que prova
+os padrões de infraestrutura com testes de integração reais — sem mocks.
+
+> **Escopo honesto.** É um starter, não um produto acabado. Contém uma
+> entidade de exemplo mínima e nenhuma regra de negócio, autenticação ou
+> endpoint de API. "Production-ready" aqui significa que os itens de
+> infraestrutura abaixo estão configurados, testados e reproduzíveis; sua
+> aplicação ainda precisa do próprio domínio, modelo de segurança,
+> observabilidade e revisão de implantação.
+
+## O que está incluído
+
+- **Java 21 LTS + Spring Boot 4.1.4 + Maven Wrapper 3.9.11** com verificação
+  `distributionSha256Sum` da distribuição do Maven.
+- **PostgreSQL 16 + Flyway**: o schema pertence às migrações
+  (`ddl-auto=validate`); o Hibernate nunca cria tabelas.
+- **Pool HikariCP** com tamanho e timeouts ajustáveis por ambiente
+  (`DB_POOL_MAX`, `DB_CONNECTION_TIMEOUT_MS`, …) e padrões coerentes.
+- **Nenhuma credencial fixa**: configuração por `DB_URL`, `DB_USERNAME` e
+  `DB_PASSWORD` obrigatório, sem valor padrão.
+- **Docker**: build multi-stage, runtime Alpine JRE, usuário sem privilégio
+  (`nobody`), imagens fixadas por digest; Compose com healthcheck do banco
+  e portas publicadas só em loopback.
+- **GitHub Actions** (actions fixadas por SHA, permissões mínimas):
+  1. testes de integração contra **PostgreSQL real via TCP**;
+  2. build da imagem Docker + stack Compose respondendo HTTP;
+  3. recuperação de crash: PostgreSQL recebe `SIGKILL` em volume descartável
+     e a suíte precisa passar de novo no banco recuperado;
+  4. auditoria Trivy da imagem (HIGH/CRITICAL reprovam o job) e varredura de
+     segredos/má configuração do repositório.
+- **Limites de memória do Surefire** (`-Xmx512m`, teto de metaspace) para
+  execuções previsíveis em máquinas pequenas e no CI.
+
+## Arquitetura
+
+```mermaid
+flowchart LR
+    subgraph CI["GitHub Actions (fixado por SHA)"]
+        T["Testes de integração<br/>PostgreSQL via TCP"]
+        D["Docker / Compose"]
+        C["Recuperação de crash<br/>SIGKILL + restart"]
+        S["Auditoria Trivy<br/>HIGH/CRITICAL reprova"]
+    end
+    subgraph App["Spring Boot 4.1.4 · Java 21"]
+        JPA["Spring Data JPA<br/>pool HikariCP"]
+        FLY["Migrações Flyway<br/>ddl-auto=validate"]
+    end
+    DB[("PostgreSQL 16<br/>imagem fixada por digest")]
+    App -->|JDBC, credenciais por ambiente| DB
+    FLY -->|dono do schema| DB
+    CI -.->|prova| App
+    CI -.->|prova| DB
+```
+
+## Começando
+
+Requisitos: JDK 21, ou Docker para a stack completa.
+
+```bash
+# Testes rápidos (H2 em modo de compatibilidade PostgreSQL)
+./mvnw test
+
+# Stack completa com Docker Compose (senha obrigatória, sem padrão)
+export DB_PASSWORD='<escolha-uma-senha-forte>'
+docker compose up --build
+# app em http://127.0.0.1:8080
+
+# Testes de integração contra PostgreSQL real
+docker compose up -d db
+DB_URL=jdbc:postgresql://127.0.0.1:54329/starter DB_USERNAME=app \
+  ./mvnw -Dspring.profiles.active=pgtest test
+docker compose down -v
+```
+
+Scripts auxiliares: `scripts/setup.sh` confere o toolchain;
+`scripts/recover.sh` reconstrói do zero e roda a suíte de novo.
+
+## Configuração
+
+| Variável | Padrão | Finalidade |
+|---|---|---|
+| `DB_URL` | `jdbc:postgresql://127.0.0.1:54329/starter` | URL JDBC |
+| `DB_USERNAME` | `app` | Usuário do banco |
+| `DB_PASSWORD` | — (obrigatória) | Senha do banco, sem padrão |
+| `DB_POOL_MAX` | `10` | Tamanho máximo do pool HikariCP |
+| `DB_POOL_MIN_IDLE` | `2` | Conexões ociosas mínimas |
+| `DB_CONNECTION_TIMEOUT_MS` | `10000` | Espera por conexão do pool |
+| `DB_VALIDATION_TIMEOUT_MS` | `5000` | Timeout de validação |
+| `DB_IDLE_TIMEOUT_MS` | `600000` | Vida de conexão ociosa |
+| `DB_MAX_LIFETIME_MS` | `1800000` | Vida máxima da conexão |
+
+Veja `.env.example`. Nunca commite um `.env` real.
+
+## Testes
+
+11 testes de integração cobrem conexão e persistência, atualização e
+exclusão, commit e rollback, falha no meio da transação sem dado parcial,
+erro de SQL sem envenenar o pool, inserções concorrentes, lock otimista
+(inclusive 16 threads atualizando o mesmo registro — exatamente uma vence),
+timeout de pool esgotado sem travar e estado das migrações Flyway. Rodam em
+H2 pela velocidade e, no CI, contra PostgreSQL real via TCP; o job de
+recuperação ainda mata o PostgreSQL abruptamente e roda a suíte de novo.
+
+Os testes críticos foram repetidos 50 vezes localmente contra PostgreSQL
+real durante o desenvolvimento, sem falhas, e a suíte completa roda a cada
+push no CI.
+
+## Segurança
+
+Veja [SECURITY.md](SECURITY.md). Destaques: sem senha padrão, container sem
+privilégio, imagens fixadas por digest, actions fixadas por SHA, permissões
+mínimas no CI e Trivy reprovando HIGH/CRITICAL.
+
+## Contribuindo
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md). Mudanças em
+[CHANGELOG.md](CHANGELOG.md).
+
+## Licença
+
+[MIT](LICENSE) © Lucas França

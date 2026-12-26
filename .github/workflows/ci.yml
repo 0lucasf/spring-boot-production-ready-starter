@@ -1,0 +1,139 @@
+name: CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test-postgres-tcp:
+    name: Integration tests (real PostgreSQL, TCP)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
+        env:
+          POSTGRES_DB: starter
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
+        ports: ["54329:5432"]
+        options: >-
+          --health-cmd "pg_isready -U app -d starter"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DB_URL: jdbc:postgresql://127.0.0.1:54329/starter
+      DB_USERNAME: app
+      DB_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - name: Versions
+        run: java -version && ./mvnw -version
+      - name: Integration and security tests (real PostgreSQL, TCP)
+        run: ./mvnw -B -Dspring.profiles.active=pgtest test
+      - name: Surefire reports
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: surefire-postgres-tcp
+          path: target/surefire-reports/
+          if-no-files-found: ignore
+
+  docker-compose:
+    name: Docker and Docker Compose
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DB_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build image
+        run: docker build -t spring-boot-starter:ci .
+      - name: Compose starts db (healthcheck) and app
+        run: docker compose up -d --build
+      - name: Wait for app HTTP response
+        run: |
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ || true)
+            echo "attempt $i: HTTP $code"
+            if [ "$code" != "000" ]; then exit 0; fi
+            sleep 5
+          done
+          docker compose logs
+          exit 1
+      - name: Status and logs
+        if: always()
+        run: docker compose ps && docker compose logs --tail=100
+      - name: Tear down disposable volume
+        if: always()
+        run: docker compose down -v
+
+  crash-recovery:
+    name: Recovery after abrupt PostgreSQL shutdown
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DB_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
+      DB_URL: jdbc:postgresql://127.0.0.1:54329/starter
+      DB_USERNAME: app
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - name: Start disposable PostgreSQL
+        run: |
+          docker compose up -d db
+          for i in $(seq 1 30); do
+            if docker compose exec -T db pg_isready -U app -d starter; then break; fi
+            sleep 2
+          done
+      - name: Suite before crash (Flyway creates schema)
+        run: ./mvnw -B -Dspring.profiles.active=pgtest test
+      - name: Write crash marker
+        run: |
+          docker compose exec -T db psql -U app -d starter -v ON_ERROR_STOP=1 \
+            -c "create table crash_marker (id int primary key, value text);" \
+            -c "insert into crash_marker values (1, 'before-crash');" \
+            -c "checkpoint;"
+      - name: Abrupt shutdown (SIGKILL)
+        run: docker compose kill db && docker compose ps -a
+      - name: Restart on same volume and verify marker
+        run: |
+          docker compose up -d db
+          for i in $(seq 1 30); do
+            if docker compose exec -T db pg_isready -U app -d starter; then break; fi
+            sleep 2
+          done
+          value=$(docker compose exec -T db psql -U app -d starter -tA \
+            -c "select value from crash_marker where id = 1;")
+          echo "marker after crash: $value"
+          test "$value" = "before-crash"
+      - name: Full suite against recovered database
+        run: ./mvnw -B -Dspring.profiles.active=pgtest test
+      - name: Clean up disposable volume
+        if: always()
+        run: docker compose down -v
+
+  dependency-audit:
+    name: Vulnerability audit (Trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Build audited image
+        run: docker build -t spring-boot-starter:ci .
+      - name: Trivy image scan (OS + Java dependencies)
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 \
+            --skip-version-check --format table spring-boot-starter:ci
+      - name: Trivy filesystem scan (secrets and misconfiguration)
+        if: always()
+        run: |
+          docker run --rm -v "$PWD:/src:ro" \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            fs --offline-scan --scanners secret,misconfig --severity HIGH,CRITICAL \
+            --exit-code 1 --skip-version-check --format table /src
