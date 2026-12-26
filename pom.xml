@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>io.github.lucasfranca</groupId>
 	<artifactId>spring-boot-production-ready-starter</artifactId>
-	<version>0.1.0</version>
+	<version>0.2.0</version>
 	<name>spring-boot-production-ready-starter</name>
 	<description>Production-minded Spring Boot starter with PostgreSQL, Flyway, Docker and tested infrastructure defaults</description>
 	<url>https://github.com/0lucasf/spring-boot-production-ready-starter</url>
@@ -28,6 +28,7 @@
 	</scm>
 	<properties>
 		<java.version>21</java.version>
+		<project.build.outputTimestamp>2026-12-26T00:00:00Z</project.build.outputTimestamp>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -37,6 +38,10 @@
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-webmvc</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
 		</dependency>
 
 		<dependency>
@@ -78,6 +83,26 @@
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
+			</plugin>
+			<plugin>
+				<groupId>org.cyclonedx</groupId>
+				<artifactId>cyclonedx-maven-plugin</artifactId>
+				<version>2.9.3</version>
+				<executions>
+					<execution>
+						<phase>package</phase>
+						<goals><goal>makeAggregateBom</goal></goals>
+					</execution>
+				</executions>
+				<configuration>
+					<outputFormat>json</outputFormat>
+					<outputName>bom</outputName>
+					<includeTestScope>true</includeTestScope>
+					<includeCompileScope>true</includeCompileScope>
+					<includeRuntimeScope>true</includeRuntimeScope>
+					<includeProvidedScope>true</includeProvidedScope>
+					<includeSystemScope>true</includeSystemScope>
+				</configuration>
 			</plugin>
 			<plugin>
 				<groupId>org.apache.maven.plugins</groupId>
