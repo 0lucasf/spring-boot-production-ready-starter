@@ -19,12 +19,17 @@ Thanks for your interest in improving this starter.
 
 ```bash
 ./mvnw test                                   # fast suite (H2)
-export DB_PASSWORD='<choose-a-strong-password>'
-docker compose up -d db                       # real PostgreSQL
-DB_URL=jdbc:postgresql://127.0.0.1:54329/starter DB_USERNAME=app \
+export DB_PASSWORD='choose-a-strong-local-password'
+# Isolated test stack (starter_test, port 54330, starter-test-db volume):
+docker compose -f compose.test.yaml up -d --wait db
+DB_URL=jdbc:postgresql://127.0.0.1:54330/starter_test DB_USERNAME=app \
   ./mvnw -Dspring.profiles.active=pgtest test
-docker compose down -v
+docker compose -f compose.test.yaml down -v   # disposable test volume only
 ```
+
+Never clean up tests with a plain `docker compose down -v`: that targets the
+development stack and deletes the `starter-db` volume. The `pgtest` profile
+also refuses to run against a database whose name does not contain `test`.
 
 ## Pull requests
 

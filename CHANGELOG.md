@@ -6,6 +6,21 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `compose.test.yaml`: isolated disposable PostgreSQL for integration tests
+  (project `starter-test`, database `starter_test`, port 54330, volume
+  `starter-test-db`), so test cleanup (`down -v`) can never delete the
+  development database/volume. The CI crash-recovery job now uses it.
+
+### Fixed
+
+- README (EN/PT) and CONTRIBUTING quick-start no longer point the `pgtest`
+  suite at a database the documented commands never create, and no longer
+  recommend a plain `docker compose down -v` after tests (that deleted the
+  development volume). Clone step, prerequisites, ports, and the full
+  environment-variable table were also completed/synchronized.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added
