@@ -14,15 +14,15 @@ jobs:
       postgres:
         image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
-          POSTGRES_DB: starter
+          POSTGRES_DB: starter_test
           POSTGRES_USER: app
           POSTGRES_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
         ports: ["54329:5432"]
         options: >-
-          --health-cmd "pg_isready -U app -d starter"
+          --health-cmd "pg_isready -U app -d starter_test"
           --health-interval 5s --health-timeout 3s --health-retries 10
     env:
-      DB_URL: jdbc:postgresql://127.0.0.1:54329/starter
+      DB_URL: jdbc:postgresql://127.0.0.1:54329/starter_test
       DB_USERNAME: app
       DB_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -53,16 +53,71 @@ jobs:
         run: docker build -t spring-boot-starter:ci .
       - name: Compose starts db (healthcheck) and app
         run: docker compose up -d --build
-      - name: Wait for app HTTP response
+      - name: Blank DB_PASSWORD is rejected at startup (production config)
+        run: |
+          set +e
+          out=$(docker run --rm -e DB_PASSWORD= \
+            -e DB_URL=jdbc:postgresql://127.0.0.1:5432/starter \
+            spring-boot-starter:ci 2>&1)
+          code=$?
+          echo "$out" | tail -5
+          test "$code" -ne 0
+          echo "$out" | grep -q "DB_PASSWORD is required"
+      - name: Wait for readiness (HTTP 200 + UP only; 404/500/503 fail)
         run: |
           for i in $(seq 1 30); do
-            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/ || true)
-            echo "attempt $i: HTTP $code"
-            if [ "$code" != "000" ]; then exit 0; fi
+            code=$(curl -s -o /tmp/readiness.json -w '%{http_code}' \
+              http://127.0.0.1:8080/actuator/health/readiness || true)
+            echo "attempt $i: HTTP $code $(cat /tmp/readiness.json 2>/dev/null)"
+            if [ "$code" = "200" ] && grep -q '"status":"UP"' /tmp/readiness.json; then
+              exit 0
+            fi
             sleep 5
           done
           docker compose logs
           exit 1
+      - name: Liveness is UP and sensitive endpoints stay hidden
+        run: |
+          curl -sf http://127.0.0.1:8080/actuator/health/liveness | grep -q '"status":"UP"'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/env)" = "404"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/actuator/metrics)" = "404"
+          # Root path has no handler: 404 must never count as healthy.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)" = "404"
+      - name: Structured (ECS JSON) logs
+        run: docker compose logs app | grep -q '"@timestamp"'
+      - name: Database outage - readiness DOWN, liveness stays UP
+        run: |
+          docker compose stop db
+          for i in $(seq 1 12); do
+            code=$(curl -s -o /tmp/readiness.json -w '%{http_code}' \
+              http://127.0.0.1:8080/actuator/health/readiness || true)
+            echo "outage attempt $i: HTTP $code"
+            if [ "$code" = "503" ]; then break; fi
+            sleep 5
+          done
+          test "$code" = "503"
+          curl -sf http://127.0.0.1:8080/actuator/health/liveness | grep -q '"status":"UP"'
+      - name: Database returns - app recovers without restart
+        run: |
+          docker compose up -d db
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /tmp/readiness.json -w '%{http_code}' \
+              http://127.0.0.1:8080/actuator/health/readiness || true)
+            echo "recovery attempt $i: HTTP $code"
+            if [ "$code" = "200" ] && grep -q '"status":"UP"' /tmp/readiness.json; then
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose logs
+          exit 1
+      - name: Graceful shutdown exits cleanly
+        run: |
+          docker compose stop app
+          code=$(docker compose ps -a --format json app | python3 -c \
+            "import json,sys; print(json.load(sys.stdin)['ExitCode'])")
+          echo "app exit code after SIGTERM: $code"
+          test "$code" = "0"
       - name: Status and logs
         if: always()
         run: docker compose ps && docker compose logs --tail=100
@@ -76,7 +131,8 @@ jobs:
     timeout-minutes: 20
     env:
       DB_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
-      DB_URL: jdbc:postgresql://127.0.0.1:54329/starter
+      DB_NAME: starter_test
+      DB_URL: jdbc:postgresql://127.0.0.1:54329/starter_test
       DB_USERNAME: app
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -86,14 +142,14 @@ jobs:
         run: |
           docker compose up -d db
           for i in $(seq 1 30); do
-            if docker compose exec -T db pg_isready -U app -d starter; then break; fi
+            if docker compose exec -T db pg_isready -U app -d starter_test; then break; fi
             sleep 2
           done
       - name: Suite before crash (Flyway creates schema)
         run: ./mvnw -B -Dspring.profiles.active=pgtest test
       - name: Write crash marker
         run: |
-          docker compose exec -T db psql -U app -d starter -v ON_ERROR_STOP=1 \
+          docker compose exec -T db psql -U app -d starter_test -v ON_ERROR_STOP=1 \
             -c "create table crash_marker (id int primary key, value text);" \
             -c "insert into crash_marker values (1, 'before-crash');" \
             -c "checkpoint;"
@@ -103,10 +159,10 @@ jobs:
         run: |
           docker compose up -d db
           for i in $(seq 1 30); do
-            if docker compose exec -T db pg_isready -U app -d starter; then break; fi
+            if docker compose exec -T db pg_isready -U app -d starter_test; then break; fi
             sleep 2
           done
-          value=$(docker compose exec -T db psql -U app -d starter -tA \
+          value=$(docker compose exec -T db psql -U app -d starter_test -tA \
             -c "select value from crash_marker where id = 1;")
           echo "marker after crash: $value"
           test "$value" = "before-crash"
@@ -122,6 +178,16 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - name: Generate CycloneDX SBOM (all scopes, incl. test/dev)
+        run: ./mvnw -B -DskipTests package && ls -la target/bom.json
+      - name: Upload SBOM
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: sbom-cyclonedx
+          path: target/bom.json
+          if-no-files-found: error
       - name: Build audited image
         run: docker build -t spring-boot-starter:ci .
       - name: Trivy image scan (OS + Java dependencies)
@@ -137,3 +203,10 @@ jobs:
             aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             fs --offline-scan --scanners secret,misconfig --severity HIGH,CRITICAL \
             --exit-code 1 --skip-version-check --format table /src
+      - name: Trivy SBOM scan (transitive and dev dependencies)
+        if: always()
+        run: |
+          docker run --rm -v "$PWD/target:/sbom:ro" \
+            aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            sbom --severity HIGH,CRITICAL --exit-code 1 \
+            --skip-version-check --format table /sbom/bom.json

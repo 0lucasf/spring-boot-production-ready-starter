@@ -4,7 +4,7 @@ services:
     environment:
       POSTGRES_DB: ${DB_NAME:-starter}
       POSTGRES_USER: ${DB_USERNAME:-app}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
     ports: ["127.0.0.1:54329:5432"]
     volumes: [starter-db:/var/lib/postgresql/data]
     healthcheck:
@@ -18,9 +18,11 @@ services:
     environment:
       DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-starter}
       DB_USERNAME: ${DB_USERNAME:-app}
-      DB_PASSWORD: ${DB_PASSWORD:?defina DB_PASSWORD}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       db:
         condition: service_healthy
+    # Give Spring's graceful shutdown (30s phase timeout) room to finish.
+    stop_grace_period: 40s
 volumes: { starter-db: {} }
