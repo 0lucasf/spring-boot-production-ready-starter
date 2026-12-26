@@ -6,7 +6,7 @@
 # are upgraded at build time. That trades bit-for-bit reproducibility of
 # the OS layer for not shipping known-vulnerable packages; the jar itself
 # is reproducible and the Trivy job fails on HIGH/CRITICAL.
-FROM eclipse-temurin:21-jdk@sha256:a23dfdaf46f0fed2a5332565fe504fc02cfe0149ca68f6a58722ab96020cf68d AS build
+FROM eclipse-temurin:25-jdk@sha256:a3004be8af9de358fb952d3535a3c3475d16d32430b9dff29f91a6fb8f9c8677 AS build
 WORKDIR /app
 # unzip: without it the Maven Wrapper downloads the .tar.gz and the
 # distributionSha256Sum (computed over the .zip) does not validate.
@@ -16,7 +16,7 @@ COPY . .
 RUN ./mvnw -B -DskipTests package
 # Runtime Alpine: the Ubuntu 21-jre base had glibc/shadow/pebble HIGHs in
 # Trivy; the jar does not depend on glibc.
-FROM eclipse-temurin:21-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70
+FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
 WORKDIR /app
 RUN apk upgrade --no-cache
 COPY --from=build /app/target/*.jar app.jar
