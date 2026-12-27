@@ -211,6 +211,11 @@ Trivy).
 
 *Saída real da suíte contra PostgreSQL de verdade (renderizada do log da execução; o CI roda de novo via TCP a cada push).*
 
+Snapshots de evidência versionados e sem login (resumos Surefire,
+SBOM, relatório Trivy, SHA-256 do jar reproduzível, recuperação e
+encerramento gracioso, com comandos de reprodução) ficam em
+[docs/evidence/](docs/evidence/README.md).
+
 ## Segurança
 
 Veja [SECURITY.md](SECURITY.md). Destaques: sem senha padrão nem vazia,

@@ -210,6 +210,11 @@ CI (4 jobs: PostgreSQL TCP, Docker/Compose, crash recovery, Trivy).
 
 *Actual suite output against real PostgreSQL (rendered from the run log; CI re-runs it over TCP on every push).*
 
+Versioned, login-free evidence snapshots (Surefire summaries, SBOM,
+Trivy report, reproducible-jar SHA-256, recovery and graceful-shutdown
+results, with reproduction commands) live in
+[docs/evidence/](docs/evidence/README.md).
+
 ## Security
 
 See [SECURITY.md](SECURITY.md). Highlights: no default or blank password,
