@@ -112,7 +112,7 @@ jobs:
           scripts/ci/assert-command-rejected.sh "permission denied" -- \
             docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
               -c "create table runtime_must_not_create (id int);"
-          scripts/ci/assert-command-rejected.sh "permission denied" -- \
+          scripts/ci/assert-command-rejected.sh "must be owner of table" -- \
             docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
               -c "drop table sample_record;"
       - name: Database outage - readiness DOWN, liveness stays UP
