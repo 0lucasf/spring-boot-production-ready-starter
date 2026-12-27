@@ -86,23 +86,28 @@ flowchart LR
 
 | | Development (`compose.yaml`) | Integration tests (`compose.test.yaml`) |
 |---|---|---|
-| Compose project | directory name | `starter-test` |
+| Compose project | `starter-dev` | `starter-test` |
 | Database | `starter` (or `$DB_NAME`) | `starter_test` (fixed) |
 | Host port | `127.0.0.1:54329` | `127.0.0.1:54330` |
-| Volume | `starter-db` | `starter-test-db` |
+| Volume | `starter-dev-db` (**external**) | `starter-test-db` (disposable) |
+| Users | `starter_admin` (bootstrap), `app_migrator` (DDL), `app_runtime` (DML only) | `starter_test_app` |
+| Credentials | `DB_ADMIN_PASSWORD`, `MIGRATION_DB_PASSWORD`, `DB_PASSWORD` | `TEST_DB_PASSWORD` (separate) |
 | App port | `127.0.0.1:8080` | — (tests run on the host) |
 
-Because the stacks share nothing, tearing the tests down with
-`docker compose -f compose.test.yaml down -v` can never delete development
-data. The reverse is **not** true: a plain `docker compose down -v` targets
-the development stack and deletes the `starter-db` volume with all its data —
-never use it as test cleanup, and only run it when you really want to discard
-the development database. To stop development while keeping the data, use
-`docker compose down` (no `-v`).
+The development volume is **external**, so `docker compose down -v` (any
+variant) can never delete development data — Compose does not remove
+external volumes. Create it once with `docker volume create starter-dev-db`;
+deleting development data is an explicit `docker volume rm starter-dev-db`.
+Tearing the tests down with `docker compose -f compose.test.yaml down -v`
+removes only the disposable test volume.
 
-As a second guard, the `pgtest` profile refuses to start against a database
-whose name does not contain `test`, so the integration suite cannot be
-pointed at the development database by mistake.
+Defense in depth in code: the `pgtest` profile refuses to start unless
+**all** of these hold — explicit opt-in
+`STARTER_ALLOW_TEST_DATABASE=true`, database name exactly on the allowlist
+(`starter_test` by default; reserved names such as `starter` can never be
+allowlisted), dedicated test user `starter_test_app`, and host port other
+than the development port 54329. A database merely *containing* "test" in
+its name is rejected.
 
 ## Quick start
 
@@ -117,20 +122,26 @@ cd spring-boot-production-ready-starter
 # Fast tests (H2 in PostgreSQL compatibility mode, no Docker needed)
 ./mvnw test
 
-# Full development stack with Docker Compose (password is mandatory, no default)
-export DB_PASSWORD='choose-a-strong-local-password'
+# Full development stack with Docker Compose. Three distinct passwords are
+# mandatory (no defaults): bootstrap admin, Flyway migrator, app runtime.
+export DB_ADMIN_PASSWORD='choose-a-strong-admin-password'
+export MIGRATION_DB_PASSWORD='choose-a-strong-migrator-password'
+export DB_PASSWORD='choose-a-strong-runtime-password'
+docker volume create starter-dev-db   # once; external, survives down -v
 docker compose up --build
 # readiness: curl http://127.0.0.1:8080/actuator/health/readiness
-# stop keeping the data: docker compose down        (never down -v by habit)
+# stop: docker compose down             (data volume is external and kept)
 ```
 
 Integration tests against real PostgreSQL, on the isolated test stack
 (works even while the development stack is running — different port):
 
 ```bash
-export DB_PASSWORD='choose-a-strong-local-password'
+export TEST_DB_PASSWORD='choose-a-disposable-test-password'
 docker compose -f compose.test.yaml up -d --wait db
-DB_URL=jdbc:postgresql://127.0.0.1:54330/starter_test DB_USERNAME=app \
+STARTER_ALLOW_TEST_DATABASE=true \
+DB_URL=jdbc:postgresql://127.0.0.1:54330/starter_test \
+DB_USERNAME=starter_test_app DB_PASSWORD="$TEST_DB_PASSWORD" \
   ./mvnw -Dspring.profiles.active=pgtest test
 # disposable cleanup — only the test volume is removed:
 docker compose -f compose.test.yaml down -v
@@ -151,7 +162,12 @@ Helper scripts: `scripts/setup.sh` checks the toolchain;
 | Variable | Default | Purpose |
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://127.0.0.1:54329/starter` | JDBC URL |
-| `DB_USERNAME` | `app` | Database user |
+| `DB_USERNAME` | `app_runtime` | Runtime database user (DML only in Compose) |
+| `FLYWAY_USERNAME` / `FLYWAY_PASSWORD` | datasource user | Separate migration (DDL) user |
+| `DB_ADMIN_PASSWORD` | — (required, Compose) | Bootstrap superuser password |
+| `MIGRATION_DB_PASSWORD` | — (required, Compose) | `app_migrator` password |
+| `TEST_DB_PASSWORD` | — (required, test stack) | Disposable test credential |
+| `DB_STATEMENT_TIMEOUT_MS` / `DB_LOCK_TIMEOUT_MS` | `30000` / `5000` | Server-side query/lock timeouts |
 | `DB_PASSWORD` | — (required) | Database password, no default |
 | `DB_NAME` | `starter` | Development database name (Compose only) |
 | `DB_POOL_MAX` | `10` | HikariCP maximum pool size |
@@ -168,9 +184,11 @@ See `.env.example`. Never commit a real `.env`.
 
 ## Tests
 
-25 tests cover health probes and hidden actuator endpoints, negative
+36 tests cover health probes and hidden actuator endpoints, negative
 configuration (blank password, incoherent pool, non-test database),
-production configuration validated directly, plus connection and persistence,
+production configuration validated directly, graceful shutdown with a
+request genuinely in flight (timed), read-committed visibility and atomic
+batch rollback, plus connection and persistence,
 update and delete, commit and rollback, a mid-transaction failure leaving no
 partial data, SQL errors not poisoning the pool, concurrent inserts,
 optimistic locking (including 16 threads updating the same row — exactly one
@@ -183,16 +201,27 @@ Critical tests were repeated 50 times locally against real PostgreSQL during
 development with zero failures, and the full suite is re-run on every push by
 CI (4 jobs: PostgreSQL TCP, Docker/Compose, crash recovery, Trivy).
 
-![Real pgtest run: 25 tests, BUILD SUCCESS](docs/test-evidence.png)
+![Real pgtest run: BUILD SUCCESS](docs/test-evidence.png)
 
 *Actual suite output against real PostgreSQL (rendered from the run log; CI re-runs it over TCP on every push).*
 
 ## Security
 
 See [SECURITY.md](SECURITY.md). Highlights: no default or blank password,
-health-only actuator exposure, non-root container, digest-pinned images,
-SHA-pinned actions, least-privilege CI permissions, SBOM generation, and
-Trivy gating on HIGH/CRITICAL findings.
+least-privilege database users (runtime DML only, migrator owns the schema),
+layered test-database isolation with an external development volume,
+health-only actuator exposure, error responses without leaked messages,
+non-root read-only container, digest-pinned images, SHA-pinned actions,
+least-privilege CI permissions, SBOM generation, and Trivy gating on
+HIGH/CRITICAL findings. Known limitations (TLS, authentication, backups,
+branch protection proposal) are documented there — this starter is
+production-minded infrastructure, not a deployed production system.
+
+> **Existing volumes.** The least-privilege users are created by
+> `docker/db-init/` only on first initialization of an empty volume. If you
+> have a volume from an earlier version, either start fresh
+> (`docker volume rm` the old volume, losing its data) or create
+> `app_migrator`/`app_runtime` manually with the grants in that script.
 
 ## Contributing
 

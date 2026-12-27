@@ -6,20 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-26
+
 ### Added
 
-- `compose.test.yaml`: isolated disposable PostgreSQL for integration tests
-  (project `starter-test`, database `starter_test`, port 54330, volume
-  `starter-test-db`), so test cleanup (`down -v`) can never delete the
-  development database/volume. The CI crash-recovery job now uses it.
+- Layered test-database isolation: explicit opt-in, exact allowlist
+  (reserved names refused), dedicated test user/credential, development
+  port refused; development Compose volume is external so no
+  `docker compose down -v` variant can delete development data.
+- Least-privilege database users (`app_runtime` DML only, `app_migrator`
+  owns schema, bootstrap superuser unused by the app), server-side
+  statement/lock timeouts, error responses without leaked details,
+  read-only capability-dropped app container.
+- Graceful-shutdown test with a request genuinely in flight (timed),
+  read-committed visibility and atomic batch-rollback tests (36 total).
+- CI: assert-script with deliberate-regression self-test, least-privilege
+  and container-identity recovery proofs, graceful shutdown under load,
+  Trivy report artifact; Dependabot never proposes a Java major.
 
 ### Fixed
 
-- README (EN/PT) and CONTRIBUTING quick-start no longer point the `pgtest`
-  suite at a database the documented commands never create, and no longer
-  recommend a plain `docker compose down -v` after tests (that deleted the
-  development volume). Clone step, prerequisites, ports, and the full
-  environment-variable table were also completed/synchronized.
+- CI blank-password check false positive (`set +e` + separate `test`/`grep`
+  could pass when the exit code was wrong): both conditions are now
+  mandatory in `scripts/ci/assert-command-rejected.sh`.
+- `compose.test.yaml` isolated disposable PostgreSQL (project
+  `starter-test`, database `starter_test`, port 54330); README (EN/PT)
+  quick-start synchronized with the real commands.
 
 ## [0.2.0] - 2026-12-26
 

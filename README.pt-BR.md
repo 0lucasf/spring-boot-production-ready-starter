@@ -85,23 +85,29 @@ flowchart LR
 
 | | Desenvolvimento (`compose.yaml`) | Testes de integração (`compose.test.yaml`) |
 |---|---|---|
-| Projeto Compose | nome da pasta | `starter-test` |
+| Projeto Compose | `starter-dev` | `starter-test` |
 | Banco | `starter` (ou `$DB_NAME`) | `starter_test` (fixo) |
 | Porta no host | `127.0.0.1:54329` | `127.0.0.1:54330` |
-| Volume | `starter-db` | `starter-test-db` |
+| Volume | `starter-dev-db` (**externo**) | `starter-test-db` (descartável) |
+| Usuários | `starter_admin` (bootstrap), `app_migrator` (DDL), `app_runtime` (só DML) | `starter_test_app` |
+| Credenciais | `DB_ADMIN_PASSWORD`, `MIGRATION_DB_PASSWORD`, `DB_PASSWORD` | `TEST_DB_PASSWORD` (separada) |
 | Porta da app | `127.0.0.1:8080` | — (testes rodam no host) |
 
-Como as stacks não compartilham nada, encerrar os testes com
-`docker compose -f compose.test.yaml down -v` nunca apaga dados de
-desenvolvimento. O contrário **não** é verdade: um `docker compose down -v`
-simples mira a stack de desenvolvimento e apaga o volume `starter-db` com
-todos os dados — nunca use como limpeza de teste, e só rode quando quiser
-mesmo descartar o banco de dev. Para parar o desenvolvimento mantendo os
-dados, use `docker compose down` (sem `-v`).
+O volume de desenvolvimento é **externo**, então `docker compose down -v`
+(qualquer variante) nunca apaga dados de desenvolvimento — o Compose não
+remove volumes externos. Crie uma vez com
+`docker volume create starter-dev-db`; apagar dados de dev é um
+`docker volume rm starter-dev-db` explícito. Encerrar os testes com
+`docker compose -f compose.test.yaml down -v` remove só o volume
+descartável de teste.
 
-Como segunda trava, o perfil `pgtest` recusa iniciar contra um banco cujo
-nome não contenha `test`, então a suíte de integração não pode ser apontada
-para o banco de desenvolvimento por engano.
+Defesa em profundidade no código: o perfil `pgtest` recusa iniciar se
+**qualquer** condição falhar — opt-in explícito
+`STARTER_ALLOW_TEST_DATABASE=true`, nome do banco exatamente na allowlist
+(`starter_test` por padrão; nomes reservados como `starter` nunca podem
+ser allowlistados), usuário de teste dedicado `starter_test_app` e porta
+do host diferente da porta de desenvolvimento 54329. Um banco que apenas
+*contém* "test" no nome é rejeitado.
 
 ## Começando
 
@@ -116,20 +122,26 @@ cd spring-boot-production-ready-starter
 # Testes rápidos (H2 em modo de compatibilidade PostgreSQL, sem Docker)
 ./mvnw test
 
-# Stack de desenvolvimento completa com Docker Compose (senha obrigatória, sem padrão)
-export DB_PASSWORD='escolha-uma-senha-local-forte'
+# Stack de desenvolvimento completa com Docker Compose. Três senhas
+# distintas são obrigatórias (sem padrão): admin, migrator e runtime.
+export DB_ADMIN_PASSWORD='escolha-uma-senha-forte-admin'
+export MIGRATION_DB_PASSWORD='escolha-uma-senha-forte-migrator'
+export DB_PASSWORD='escolha-uma-senha-forte-runtime'
+docker volume create starter-dev-db   # uma vez; externo, sobrevive ao down -v
 docker compose up --build
 # readiness: curl http://127.0.0.1:8080/actuator/health/readiness
-# parar mantendo os dados: docker compose down      (nunca down -v por hábito)
+# parar: docker compose down            (volume externo é mantido)
 ```
 
 Testes de integração contra PostgreSQL real, na stack de teste isolada
 (funciona mesmo com a stack de dev rodando — porta diferente):
 
 ```bash
-export DB_PASSWORD='escolha-uma-senha-local-forte'
+export TEST_DB_PASSWORD='escolha-uma-senha-descartavel-de-teste'
 docker compose -f compose.test.yaml up -d --wait db
-DB_URL=jdbc:postgresql://127.0.0.1:54330/starter_test DB_USERNAME=app \
+STARTER_ALLOW_TEST_DATABASE=true \
+DB_URL=jdbc:postgresql://127.0.0.1:54330/starter_test \
+DB_USERNAME=starter_test_app DB_PASSWORD="$TEST_DB_PASSWORD" \
   ./mvnw -Dspring.profiles.active=pgtest test
 # limpeza descartável — só o volume de teste é removido:
 docker compose -f compose.test.yaml down -v
@@ -150,7 +162,12 @@ Scripts auxiliares: `scripts/setup.sh` confere o toolchain;
 | Variável | Padrão | Finalidade |
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://127.0.0.1:54329/starter` | URL JDBC |
-| `DB_USERNAME` | `app` | Usuário do banco |
+| `DB_USERNAME` | `app_runtime` | Usuário runtime (só DML no Compose) |
+| `FLYWAY_USERNAME` / `FLYWAY_PASSWORD` | usuário do datasource | Usuário de migração (DDL) separado |
+| `DB_ADMIN_PASSWORD` | — (obrigatória, Compose) | Senha do superusuário bootstrap |
+| `MIGRATION_DB_PASSWORD` | — (obrigatória, Compose) | Senha do `app_migrator` |
+| `TEST_DB_PASSWORD` | — (obrigatória, stack de teste) | Credencial descartável de teste |
+| `DB_STATEMENT_TIMEOUT_MS` / `DB_LOCK_TIMEOUT_MS` | `30000` / `5000` | Timeouts de query/lock no servidor |
 | `DB_PASSWORD` | — (obrigatória) | Senha do banco, sem padrão |
 | `DB_NAME` | `starter` | Nome do banco de dev (só no Compose) |
 | `DB_POOL_MAX` | `10` | Tamanho máximo do pool HikariCP |
@@ -167,9 +184,11 @@ Veja `.env.example`. Nunca commite um `.env` real.
 
 ## Testes
 
-25 testes cobrem probes de saúde e endpoints ocultos do actuator,
+36 testes cobrem probes de saúde e endpoints ocultos do actuator,
 configuração negativa (senha vazia, pool incoerente, banco não-teste),
-configuração de produção validada diretamente, além de conexão e
+configuração de produção validada diretamente, encerramento gracioso com
+requisição realmente em andamento (medido), visibilidade read-committed e
+rollback atômico de lote, além de conexão e
 persistência, atualização e exclusão, commit e rollback, falha no meio da
 transação sem dado parcial, erro de SQL sem envenenar o pool, inserções
 concorrentes, lock otimista (inclusive 16 threads atualizando o mesmo
@@ -183,16 +202,27 @@ real durante o desenvolvimento, sem falhas, e a suíte completa roda a cada
 push no CI (4 jobs: PostgreSQL TCP, Docker/Compose, recuperação de crash,
 Trivy).
 
-![Execução real do pgtest: 25 testes, BUILD SUCCESS](docs/test-evidence.png)
+![Execução real do pgtest: BUILD SUCCESS](docs/test-evidence.png)
 
 *Saída real da suíte contra PostgreSQL de verdade (renderizada do log da execução; o CI roda de novo via TCP a cada push).*
 
 ## Segurança
 
 Veja [SECURITY.md](SECURITY.md). Destaques: sem senha padrão nem vazia,
-actuator só com health, container sem privilégio, imagens fixadas por
-digest, actions fixadas por SHA, permissões mínimas no CI, SBOM e Trivy
-reprovando HIGH/CRITICAL.
+usuários de banco com privilégio mínimo (runtime só DML, migrator dono do
+schema), isolamento de teste em camadas com volume de dev externo,
+actuator só com health, respostas de erro sem vazar mensagens, container
+sem privilégio e somente-leitura, imagens fixadas por digest, actions
+fixadas por SHA, permissões mínimas no CI, SBOM e Trivy reprovando
+HIGH/CRITICAL. Limitações conhecidas (TLS, autenticação, backups, proposta
+de proteção de branch) estão documentadas lá — este starter é
+infraestrutura production-minded, não um sistema implantado em produção.
+
+> **Volumes existentes.** Os usuários de privilégio mínimo são criados por
+> `docker/db-init/` apenas na primeira inicialização de um volume vazio.
+> Com um volume de versão anterior, comece do zero (`docker volume rm` no
+> volume antigo, perdendo os dados) ou crie `app_migrator`/`app_runtime`
+> manualmente com os grants daquele script.
 
 ## Contribuindo
 
