@@ -28,7 +28,7 @@ jobs:
       STARTER_ALLOW_TEST_DATABASE: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: maven }
       - name: Versions
         run: java -version && ./mvnw -version
@@ -160,7 +160,7 @@ jobs:
             -c "delete from ci_future_table;"
           docker compose exec -T db psql -U app_migrator -d starter -v ON_ERROR_STOP=1 \
             -c "drop table ci_future_table;"
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: maven }
       - name: Flyway history privilege test against the Compose stack (split roles)
         run: |
@@ -264,7 +264,7 @@ jobs:
       STARTER_ALLOW_TEST_DATABASE: "true"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: maven }
       - name: Start disposable PostgreSQL
         run: |
@@ -310,7 +310,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: maven }
       - name: Reproducible jar (two clean builds, identical SHA-256)
         run: |
