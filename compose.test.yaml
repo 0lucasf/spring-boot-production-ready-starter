@@ -1,16 +1,14 @@
 # Disposable PostgreSQL for the real-database integration tests (pgtest).
 #
-# This stack is deliberately separate from compose.yaml (development):
-#   - project name:  starter-test        (dev: directory name)
-#   - database:      starter_test        (dev: starter, or $DB_NAME)
-#   - host port:     127.0.0.1:54330     (dev: 127.0.0.1:54329)
-#   - volume:        starter-test-db     (dev: starter-db)
+# Deliberately separate from compose.yaml (development) in every dimension:
+#   project starter-test | database starter_test | port 127.0.0.1:54330
+#   volume starter-test-db (internal, disposable) | user starter_test_app
+#   credential TEST_DB_PASSWORD (never the development passwords)
 #
-# Because of that separation, tearing the tests down with
+# Tearing tests down with
 #   docker compose -f compose.test.yaml down -v
-# can never delete development data. The reverse is NOT true: a plain
-# `docker compose down -v` targets the development stack and deletes the
-# starter-db volume, so never use it as test cleanup.
+# removes only this disposable volume. The development volume is external
+# (see compose.yaml), so no `down -v` variant can delete development data.
 name: starter-test
 
 services:
@@ -18,14 +16,16 @@ services:
     image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
     environment:
       POSTGRES_DB: starter_test
-      POSTGRES_USER: ${DB_USERNAME:-app}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (no default)}
+      POSTGRES_USER: starter_test_app
+      POSTGRES_PASSWORD: ${TEST_DB_PASSWORD:?TEST_DB_PASSWORD is required (disposable test credential, no default)}
     ports: ["127.0.0.1:54330:5432"]
     volumes: [starter-test-db:/var/lib/postgresql/data]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d starter_test"]
+      test: ["CMD-SHELL", "pg_isready -U starter_test_app -d starter_test"]
       interval: 5s
       timeout: 3s
       retries: 10
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
 
 volumes: { starter-test-db: {} }

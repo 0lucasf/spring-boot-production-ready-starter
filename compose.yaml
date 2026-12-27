@@ -1,28 +1,60 @@
+# Development stack. Isolation from the test stack (compose.test.yaml):
+#   project starter-dev | database starter | port 127.0.0.1:54329
+#   volume starter-dev-db (EXTERNAL)
+#
+# The data volume is external on purpose: `docker compose down -v` never
+# deletes external volumes, so no Compose teardown command can destroy
+# development data by habit or by mistake. Create it once:
+#   docker volume create starter-dev-db
+# Deleting development data is then an explicit, separate decision:
+#   docker volume rm starter-dev-db
+name: starter-dev
+
 services:
   db:
     image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
     environment:
       POSTGRES_DB: ${DB_NAME:-starter}
-      POSTGRES_USER: ${DB_USERNAME:-app}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      # Bootstrap superuser, used only by the init script and operators.
+      POSTGRES_USER: starter_admin
+      POSTGRES_PASSWORD: ${DB_ADMIN_PASSWORD:?DB_ADMIN_PASSWORD is required (no default)}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?MIGRATION_DB_PASSWORD is required (no default)}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (no default)}
     ports: ["127.0.0.1:54329:5432"]
-    volumes: [starter-db:/var/lib/postgresql/data]
+    volumes:
+      - starter-dev-db:/var/lib/postgresql/data
+      - ./docker/db-init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U starter_admin -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 3s
       retries: 10
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+
   app:
     build: .
     image: spring-boot-starter:local
     environment:
       DB_URL: jdbc:postgresql://db:5432/${DB_NAME:-starter}
-      DB_USERNAME: ${DB_USERNAME:-app}
-      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      # Least privilege: runtime DML only; Flyway migrates as schema owner.
+      DB_USERNAME: app_runtime
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required (no default)}
+      FLYWAY_USERNAME: app_migrator
+      FLYWAY_PASSWORD: ${MIGRATION_DB_PASSWORD:?MIGRATION_DB_PASSWORD is required (no default)}
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       db:
         condition: service_healthy
     # Give Spring's graceful shutdown (30s phase timeout) room to finish.
     stop_grace_period: 40s
-volumes: { starter-db: {} }
+    read_only: true
+    tmpfs: ["/tmp"]
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 1g
+
+volumes:
+  starter-dev-db:
+    external: true
