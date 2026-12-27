@@ -17,6 +17,11 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Java 21 LTS is the supported platform: never auto-propose a Java
+    # major (e.g. Temurin 25). Digest/security updates within 21 still come.
+    ignore:
+      - dependency-name: "eclipse-temurin"
+        update-types: ["version-update:semver-major"]
     labels: [dependencies, docker]
     commit-message:
       prefix: "build(deps)"

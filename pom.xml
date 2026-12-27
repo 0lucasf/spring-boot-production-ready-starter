@@ -10,7 +10,7 @@
 	</parent>
 	<groupId>io.github.lucasfranca</groupId>
 	<artifactId>spring-boot-production-ready-starter</artifactId>
-	<version>0.2.0</version>
+	<version>0.3.0</version>
 	<name>spring-boot-production-ready-starter</name>
 	<description>Production-minded Spring Boot starter with PostgreSQL, Flyway, Docker and tested infrastructure defaults</description>
 	<url>https://github.com/0lucasf/spring-boot-production-ready-starter</url>

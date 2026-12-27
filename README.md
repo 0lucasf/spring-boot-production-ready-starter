@@ -13,11 +13,13 @@ Java 21 LTS, PostgreSQL, Flyway migrations, Docker Compose, and a CI pipeline
 that proves the infrastructure defaults with real integration tests — not
 mocks.
 
-> **Honest scope.** This is a starter, not a finished product. It contains a
-> minimal sample entity and no business features, authentication, or API
-> endpoints. "Production-ready" here means the infrastructure concerns below
-> are configured, tested, and reproducible; your application still needs its
-> own domain, security model, observability, and deployment review.
+> **Honest scope.** This is a starter, not a finished product, and it is not
+> deployed anywhere. It contains a minimal sample entity and no business
+> features, authentication, or API endpoints. "Production-ready" here means
+> the infrastructure concerns below are configured, tested, and reproducible
+> ("production-minded infrastructure"); your application still needs its own
+> domain, security model, observability, and deployment review before it is a
+> production system.
 
 ## What is included
 
@@ -42,13 +44,17 @@ mocks.
 - **Docker**: multi-stage build, Alpine JRE runtime, non-root user
   (`nobody`), images pinned by digest; Compose with a database healthcheck
   and loopback-only published ports.
+- **Isolated dev/test databases**: development and integration tests use
+  different Compose files, database names, ports, and volumes (table
+  below), so test cleanup can never delete development data.
 - **GitHub Actions** (actions pinned by SHA, least-privilege permissions):
   1. integration tests against **real PostgreSQL over TCP**;
   2. Docker image build + Compose stack: readiness must return HTTP 200
      `UP` (404/500/503 fail), database outage/recovery without restart,
      structured logs, and clean graceful-shutdown exit;
-  3. crash recovery: PostgreSQL is `SIGKILL`ed on a disposable volume and
-     the suite must pass again against the recovered database;
+  3. crash recovery: PostgreSQL is `SIGKILL`ed on a disposable test volume
+     (`compose.test.yaml`) and the suite must pass again against the
+     recovered database;
   4. Trivy audit of the image (HIGH/CRITICAL fail the job) plus secret and
      misconfiguration scanning of the repository.
 - **Surefire memory limits** (`-Xmx512m`, metaspace cap) so test runs stay
@@ -76,67 +82,160 @@ flowchart LR
     CI -.->|proves| DB
 ```
 
+## Development vs. test database (isolation)
+
+| | Development (`compose.yaml`) | Integration tests (`compose.test.yaml`) |
+|---|---|---|
+| Compose project | `starter-dev` | `starter-test` |
+| Database | `starter` (or `$DB_NAME`) | `starter_test` (fixed) |
+| Host port | `127.0.0.1:54329` | `127.0.0.1:54330` |
+| Volume | `starter-dev-db` (**external**) | `starter-test-db` (disposable) |
+| Users | `starter_admin` (bootstrap), `app_migrator` (DDL), `app_runtime` (DML only) | `starter_test_app` |
+| Credentials | `DB_ADMIN_PASSWORD`, `MIGRATION_DB_PASSWORD`, `DB_PASSWORD` | `TEST_DB_PASSWORD` (separate) |
+| App port | `127.0.0.1:8080` | — (tests run on the host) |
+
+The development volume is **external**, so `docker compose down -v` (any
+variant) can never delete development data — Compose does not remove
+external volumes. Create it once with `docker volume create starter-dev-db`;
+deleting development data is an explicit `docker volume rm starter-dev-db`.
+Tearing the tests down with `docker compose -f compose.test.yaml down -v`
+removes only the disposable test volume.
+
+Defense in depth in code: the `pgtest` profile refuses to start unless
+**all** of these hold — explicit opt-in
+`STARTER_ALLOW_TEST_DATABASE=true`, database name exactly on the allowlist
+(`starter_test` by default; reserved names such as `starter` can never be
+allowlisted), dedicated test user `starter_test_app`, and host port other
+than the development port 54329. A database merely *containing* "test" in
+its name is rejected.
+
 ## Quick start
 
-Requirements: JDK 21, or Docker for the full stack.
+Requirements: Git and JDK 21 for the test suite, or Docker with the Compose
+v2 plugin for the full stack. Ports `8080`, `54329`, and `54330` must be free
+on `127.0.0.1`.
 
 ```bash
-# Fast tests (H2 in PostgreSQL compatibility mode)
+git clone https://github.com/0lucasf/spring-boot-production-ready-starter.git
+cd spring-boot-production-ready-starter
+
+# Fast tests (H2 in PostgreSQL compatibility mode, no Docker needed)
 ./mvnw test
 
-# Full stack with Docker Compose (password is mandatory, no default)
-export DB_PASSWORD='<choose-a-strong-password>'
+# Full development stack with Docker Compose. Three distinct passwords are
+# mandatory (no defaults): bootstrap admin, Flyway migrator, app runtime.
+export DB_ADMIN_PASSWORD='choose-a-strong-admin-password'
+export MIGRATION_DB_PASSWORD='choose-a-strong-migrator-password'
+export DB_PASSWORD='choose-a-strong-runtime-password'
+docker volume create starter-dev-db   # once; external, survives down -v
 docker compose up --build
 # readiness: curl http://127.0.0.1:8080/actuator/health/readiness
+# stop: docker compose down             (data volume is external and kept)
+```
 
-# Integration tests against real PostgreSQL
-docker compose up -d db
-DB_NAME=starter_test DB_URL=jdbc:postgresql://127.0.0.1:54329/starter_test \
-  DB_USERNAME=app ./mvnw -Dspring.profiles.active=pgtest test
-docker compose down -v
+Integration tests against real PostgreSQL, on the isolated test stack
+(works even while the development stack is running — different port):
+
+```bash
+export TEST_DB_PASSWORD='choose-a-disposable-test-password'
+docker compose -f compose.test.yaml up -d --wait db
+STARTER_ALLOW_TEST_DATABASE=true \
+DB_URL=jdbc:postgresql://127.0.0.1:54330/starter_test \
+DB_USERNAME=starter_test_app DB_PASSWORD="$TEST_DB_PASSWORD" \
+  ./mvnw -Dspring.profiles.active=pgtest test
+# disposable cleanup — only the test volume is removed:
+docker compose -f compose.test.yaml down -v
 ```
 
 Helper scripts: `scripts/setup.sh` checks the toolchain;
 `scripts/recover.sh` rebuilds from a clean state and re-runs the test suite.
+
+> **Clean-environment validation.** The commands above are exercised on every
+> push by CI (fresh runner: checkout, JDK 21, real PostgreSQL over TCP,
+> Docker/Compose stack, crash recovery, Trivy) — see the CI badge. Locally,
+> the H2 suite and the `pgtest` suite against a local PostgreSQL 16 are the
+> same commands; Docker itself is only proven in CI, not on every developer
+> machine.
 
 ## Configuration
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://127.0.0.1:54329/starter` | JDBC URL |
-| `DB_USERNAME` | `app` | Database user |
+| `DB_USERNAME` | `app_runtime` | Runtime database user (DML only in Compose) |
+| `FLYWAY_USERNAME` / `FLYWAY_PASSWORD` | datasource user | Separate migration (DDL) user; `FLYWAY_PASSWORD` is then required (no fallback to `DB_PASSWORD`) |
+| `DB_ADMIN_PASSWORD` | — (required, Compose) | Bootstrap superuser password |
+| `MIGRATION_DB_PASSWORD` | — (required, Compose) | `app_migrator` password |
+| `TEST_DB_PASSWORD` | — (required, test stack) | Disposable test credential |
+| `DB_STATEMENT_TIMEOUT_MS` / `DB_LOCK_TIMEOUT_MS` | `30000` / `5000` | Server-side query/lock timeouts (positive integers, validated fail-fast) |
 | `DB_PASSWORD` | — (required) | Database password, no default |
+| `DB_NAME` | `starter` | Development database name (Compose only) |
 | `DB_POOL_MAX` | `10` | HikariCP maximum pool size |
 | `DB_POOL_MIN_IDLE` | `2` | HikariCP minimum idle connections |
 | `DB_CONNECTION_TIMEOUT_MS` | `10000` | Wait for a pooled connection |
 | `DB_VALIDATION_TIMEOUT_MS` | `5000` | Connection validation timeout |
 | `DB_IDLE_TIMEOUT_MS` | `600000` | Idle connection lifetime |
 | `DB_MAX_LIFETIME_MS` | `1800000` | Maximum connection lifetime |
+| `DB_KEEPALIVE_MS` | `300000` | HikariCP keepalive interval |
+| `DB_LEAK_DETECTION_MS` | `60000` | Connection leak detection threshold |
+| `SHUTDOWN_TIMEOUT` | `30s` | Graceful shutdown phase timeout |
 
 See `.env.example`. Never commit a real `.env`.
 
 ## Tests
 
-25 tests cover health probes and hidden actuator endpoints, negative
+39 tests cover health probes and hidden actuator endpoints, negative
 configuration (blank password, incoherent pool, non-test database),
-production configuration validated directly, plus connection and persistence, update and delete,
-commit and rollback, a mid-transaction failure leaving no partial data, SQL
-errors not poisoning the pool, concurrent inserts, optimistic locking
-(including 16 threads updating the same row — exactly one wins), pool
-exhaustion timing out instead of hanging, and Flyway migration state. They
-run on H2 for speed and, in CI, against real PostgreSQL over TCP; the crash
-recovery job additionally kills PostgreSQL abruptly and re-runs the suite.
+production configuration validated directly, graceful shutdown with a
+request genuinely in flight (timed), read-committed visibility and atomic
+batch rollback, plus connection and persistence,
+update and delete, commit and rollback, a mid-transaction failure leaving no
+partial data, SQL errors not poisoning the pool, concurrent inserts,
+optimistic locking (including 16 threads updating the same row — exactly one
+wins), pool exhaustion timing out instead of hanging, and Flyway migration
+state. They run on H2 for speed and, in CI, against real PostgreSQL over TCP;
+the crash-recovery job additionally kills PostgreSQL abruptly and re-runs the
+suite. One test is opt-in by environment
+(`FlywayHistoryPrivilegeTests`, reported as skipped without it): against a
+split-role PostgreSQL it proves `app_runtime` cannot select, insert, update,
+delete or truncate `flyway_schema_history` while keeping DML on application
+tables, including tables created after the migrations. CI runs it against
+the Compose stack.
 
-Critical tests were repeated 50 times locally against real PostgreSQL
-during development with zero failures, and the full suite is re-run on every
-push by CI.
+Critical tests were repeated 50 times locally against real PostgreSQL during
+development with zero failures, and the full suite is re-run on every push by
+CI (4 jobs: PostgreSQL TCP, Docker/Compose, crash recovery, Trivy).
+
+![Real pgtest run: BUILD SUCCESS](docs/test-evidence.png)
+
+*Actual suite output against real PostgreSQL (rendered from the run log; CI re-runs it over TCP on every push).*
+
+Versioned, login-free evidence snapshots (Surefire summaries, SBOM,
+Trivy report, reproducible-jar SHA-256, recovery and graceful-shutdown
+results, with reproduction commands) live in
+[docs/evidence/](docs/evidence/README.md).
 
 ## Security
 
 See [SECURITY.md](SECURITY.md). Highlights: no default or blank password,
-health-only actuator exposure, non-root container, digest-pinned images,
-SHA-pinned actions, least-privilege CI permissions, SBOM generation, and
-Trivy gating on HIGH/CRITICAL findings.
+least-privilege database users (runtime DML only and no access to the
+Flyway migration history, migrator owns the schema),
+layered test-database isolation with an external development volume,
+health-only actuator exposure, error responses without leaked messages,
+non-root read-only container, digest-pinned images, SHA-pinned actions,
+least-privilege CI permissions, SBOM generation, and Trivy gating on
+HIGH/CRITICAL findings. Known limitations (TLS, authentication, backups,
+branch protection proposal) are documented there — this starter is
+production-minded infrastructure, not a deployed production system.
+
+> **Existing volumes.** The least-privilege users are created by
+> `docker/db-init/` only on first initialization of an empty volume. If you
+> have a volume from an earlier version, either start fresh
+> (`docker volume rm` the old volume, losing its data) or create
+> `app_migrator`/`app_runtime` manually with the grants in that script.
+> Migration `V2` additionally revokes any runtime access to
+> `flyway_schema_history` on the next startup, including on volumes
+> created before it existed.
 
 ## Contributing
 

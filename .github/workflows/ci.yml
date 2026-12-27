@@ -15,19 +15,20 @@ jobs:
         image: postgres:16@sha256:8c56a5f8982cf54400049fdfa1887ac6c3894f9a3c2e1c96646a69a7b9751084
         env:
           POSTGRES_DB: starter_test
-          POSTGRES_USER: app
+          POSTGRES_USER: starter_test_app
           POSTGRES_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
-        ports: ["54329:5432"]
+        ports: ["54330:5432"]
         options: >-
-          --health-cmd "pg_isready -U app -d starter_test"
+          --health-cmd "pg_isready -U starter_test_app -d starter_test"
           --health-interval 5s --health-timeout 3s --health-retries 10
     env:
-      DB_URL: jdbc:postgresql://127.0.0.1:54329/starter_test
-      DB_USERNAME: app
+      DB_URL: jdbc:postgresql://127.0.0.1:54330/starter_test
+      DB_USERNAME: starter_test_app
       DB_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
+      STARTER_ALLOW_TEST_DATABASE: "true"
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: maven }
       - name: Versions
         run: java -version && ./mvnw -version
@@ -35,7 +36,7 @@ jobs:
         run: ./mvnw -B -Dspring.profiles.active=pgtest test
       - name: Surefire reports
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: surefire-postgres-tcp
           path: target/surefire-reports/
@@ -46,23 +47,50 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      DB_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
+      DB_ADMIN_PASSWORD: ci-admin-${{ github.run_id }}-${{ github.run_attempt }}
+      MIGRATION_DB_PASSWORD: ci-migrator-${{ github.run_id }}-${{ github.run_attempt }}
+      DB_PASSWORD: ci-runtime-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Build image
         run: docker build -t spring-boot-starter:ci .
-      - name: Compose starts db (healthcheck) and app
-        run: docker compose up -d --build
+      - name: Assert-script regression self-test (deliberate false positives)
+        run: |
+          # A command that prints the expected message but exits 0 MUST fail.
+          if scripts/ci/assert-command-rejected.sh "DB_PASSWORD is required" -- \
+              sh -c 'echo "DB_PASSWORD is required"; exit 0'; then
+            echo "REGRESSION: exit-0 false positive not detected"; exit 1
+          fi
+          # A command that exits non-zero without the message MUST fail.
+          if scripts/ci/assert-command-rejected.sh "DB_PASSWORD is required" -- \
+              sh -c 'echo unrelated; exit 1'; then
+            echo "REGRESSION: missing-message false positive not detected"; exit 1
+          fi
+          echo "assert script detects both deliberate regressions"
       - name: Blank DB_PASSWORD is rejected at startup (production config)
         run: |
-          set +e
-          out=$(docker run --rm -e DB_PASSWORD= \
-            -e DB_URL=jdbc:postgresql://127.0.0.1:5432/starter \
-            spring-boot-starter:ci 2>&1)
-          code=$?
-          echo "$out" | tail -5
-          test "$code" -ne 0
-          echo "$out" | grep -q "DB_PASSWORD is required"
+          scripts/ci/assert-command-rejected.sh "DB_PASSWORD is required" -- \
+            docker run --rm -e DB_PASSWORD= \
+              -e DB_URL=jdbc:postgresql://127.0.0.1:5432/starter \
+              spring-boot-starter:ci
+      - name: Separate Flyway user without FLYWAY_PASSWORD is rejected (no runtime fallback)
+        run: |
+          scripts/ci/assert-command-rejected.sh "FLYWAY_PASSWORD is required" -- \
+            docker run --rm -e DB_PASSWORD=ci-runtime-only \
+              -e FLYWAY_USERNAME=app_migrator \
+              -e DB_URL=jdbc:postgresql://127.0.0.1:5432/starter \
+              spring-boot-starter:ci
+      - name: Non-numeric statement timeout is rejected fail-fast
+        run: |
+          scripts/ci/assert-command-rejected.sh "DB_STATEMENT_TIMEOUT_MS must be a positive integer" -- \
+            docker run --rm -e DB_PASSWORD=ci-runtime-only \
+              -e DB_STATEMENT_TIMEOUT_MS=not-a-number \
+              -e DB_URL=jdbc:postgresql://127.0.0.1:5432/starter \
+              spring-boot-starter:ci
+      - name: Create external development volume (down -v can never delete it)
+        run: docker volume create starter-dev-db
+      - name: Compose starts db (healthcheck) and app
+        run: docker compose up -d --build
       - name: Wait for readiness (HTTP 200 + UP only; 404/500/503 fail)
         run: |
           for i in $(seq 1 30); do
@@ -85,8 +113,68 @@ jobs:
           test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/)" = "404"
       - name: Structured (ECS JSON) logs
         run: docker compose logs app | grep -q '"@timestamp"'
+      - name: Least privilege - runtime DML only, migrator owns schema
+        run: |
+          owner=$(docker compose exec -T db psql -U starter_admin -d starter -tA \
+            -c "select tableowner from pg_tables where tablename='sample_record';")
+          echo "sample_record owner: $owner"
+          test "$owner" = "app_migrator"
+          docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
+            -c "select count(*) from sample_record;" \
+            -c "insert into sample_record (name) values ('ci-runtime-check');" \
+            -c "delete from sample_record where name='ci-runtime-check';"
+          scripts/ci/assert-command-rejected.sh "permission denied" -- \
+            docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
+              -c "create table runtime_must_not_create (id int);"
+          scripts/ci/assert-command-rejected.sh "must be owner of table" -- \
+            docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
+              -c "drop table sample_record;"
+          # Migration history is not runtime data: default privileges would
+          # grant DML on it, migration V2 revokes it. Runtime cannot read
+          # or write it in any way; the migrator still can.
+          for sql in \
+            "select count(*) from flyway_schema_history;" \
+            "insert into flyway_schema_history default values;" \
+            "update flyway_schema_history set success = true;" \
+            "delete from flyway_schema_history;" \
+            "truncate flyway_schema_history;"; do
+            scripts/ci/assert-command-rejected.sh "permission denied" -- \
+              docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
+                -c "$sql"
+          done
+          # Privilege matrix, not just error text: no table privilege at all
+          # for the runtime role on the history table.
+          priv=$(docker compose exec -T db psql -U starter_admin -d starter -tA \
+            -c "select has_table_privilege('app_runtime', 'flyway_schema_history', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER');")
+          echo "app_runtime privileges on flyway_schema_history: $priv"
+          test "$priv" = "f"
+          docker compose exec -T db psql -U app_migrator -d starter -v ON_ERROR_STOP=1 \
+            -c "select count(*) from flyway_schema_history;"
+          # Future application tables still get runtime DML via default
+          # privileges; only the history table is carved out.
+          docker compose exec -T db psql -U app_migrator -d starter -v ON_ERROR_STOP=1 \
+            -c "create table ci_future_table (id int);"
+          docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
+            -c "insert into ci_future_table values (1);" \
+            -c "select count(*) from ci_future_table;" \
+            -c "delete from ci_future_table;"
+          docker compose exec -T db psql -U app_migrator -d starter -v ON_ERROR_STOP=1 \
+            -c "drop table ci_future_table;"
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - name: Flyway history privilege test against the Compose stack (split roles)
+        run: |
+          HISTORY_PRIVILEGE_TEST_MIGRATOR_URL=jdbc:postgresql://127.0.0.1:54329/starter \
+          HISTORY_PRIVILEGE_TEST_RUNTIME_URL=jdbc:postgresql://127.0.0.1:54329/starter \
+          HISTORY_PRIVILEGE_TEST_MIGRATOR_PASSWORD="$MIGRATION_DB_PASSWORD" \
+          HISTORY_PRIVILEGE_TEST_RUNTIME_PASSWORD="$DB_PASSWORD" \
+            ./mvnw -B -Dtest=FlywayHistoryPrivilegeTests test
       - name: Database outage - readiness DOWN, liveness stays UP
         run: |
+          app_id=$(docker compose ps -q app)
+          echo "APP_CONTAINER_ID=$app_id" >> "$GITHUB_ENV"
+          docker inspect -f 'app started: {{.State.StartedAt}} id: {{.Id}}' "$app_id" \
+            | tee /tmp/app-identity-before.txt
           docker compose stop db
           for i in $(seq 1 12); do
             code=$(curl -s -o /tmp/readiness.json -w '%{http_code}' \
@@ -105,64 +193,108 @@ jobs:
               http://127.0.0.1:8080/actuator/health/readiness || true)
             echo "recovery attempt $i: HTTP $code"
             if [ "$code" = "200" ] && grep -q '"status":"UP"' /tmp/readiness.json; then
-              exit 0
+              break
             fi
             sleep 5
           done
-          docker compose logs
-          exit 1
-      - name: Graceful shutdown exits cleanly
+          test "$code" = "200"
+          grep -q '"status":"UP"' /tmp/readiness.json
+          # Same container, same start time: recovery without app restart.
+          docker inspect -f 'app started: {{.State.StartedAt}} id: {{.Id}}' \
+            "$(docker compose ps -q app)" | tee /tmp/app-identity-after.txt
+          diff /tmp/app-identity-before.txt /tmp/app-identity-after.txt
+          echo "app recovered without restart (identical container identity)"
+      - name: Graceful shutdown with request in flight (timed)
         run: |
-          docker compose stop app
+          # Pause the database so a readiness request is genuinely in
+          # flight (blocked on the DB health check) when SIGTERM arrives.
+          docker compose pause db
+          curl -s -o /tmp/inflight.json -w '%{http_code}' --max-time 25 \
+            http://127.0.0.1:8080/actuator/health/readiness > /tmp/inflight.code &
+          curl_pid=$!
+          sleep 2
+          start=$(date +%s%3N)
+          docker compose stop app &
+          stop_pid=$!
+          sleep 1
+          docker compose unpause db
+          wait $curl_pid
+          inflight_code=$(cat /tmp/inflight.code)
+          echo "in-flight readiness HTTP: $inflight_code $(cat /tmp/inflight.json)"
+          wait $stop_pid
+          end=$(date +%s%3N)
+          echo "GRACEFUL_SHUTDOWN_MS=$((end-start))"
+          test "$inflight_code" = "200"
+          grep -q '"status":"UP"' /tmp/inflight.json
+          test $((end-start)) -lt 40000
           code=$(docker compose ps -a --format json app | python3 -c \
             "import json,sys; print(json.load(sys.stdin)['ExitCode'])")
           echo "app exit code after SIGTERM: $code"
-          test "$code" = "0"
+          # JVM exits 143 on SIGTERM even after clean graceful shutdown;
+          # 137 would mean forced SIGKILL after the grace period.
+          if [ "$code" != "0" ] && [ "$code" != "143" ]; then
+            echo "unexpected exit code $code"; exit 1
+          fi
+          docker compose logs app | grep -q "Graceful shutdown complete"
+          # New requests are refused after shutdown.
+          if curl -s --max-time 5 http://127.0.0.1:8080/actuator/health/liveness; then
+            echo "REGRESSION: app still accepting requests after shutdown"; exit 1
+          fi
       - name: Status and logs
         if: always()
         run: docker compose ps && docker compose logs --tail=100
-      - name: Tear down disposable volume
+      - name: Tear down - external dev volume survives down -v
         if: always()
-        run: docker compose down -v
+        run: |
+          docker compose down -v
+          docker volume inspect starter-dev-db >/dev/null
+          echo "external volume starter-dev-db survived docker compose down -v"
+          # Explicit removal only here, on the disposable CI runner.
+          docker volume rm starter-dev-db
 
   crash-recovery:
     name: Recovery after abrupt PostgreSQL shutdown
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      DB_PASSWORD: ci-only-${{ github.run_id }}-${{ github.run_attempt }}
-      DB_NAME: starter_test
-      DB_URL: jdbc:postgresql://127.0.0.1:54329/starter_test
-      DB_USERNAME: app
+      TEST_DB_PASSWORD: ci-test-${{ github.run_id }}-${{ github.run_attempt }}
+      DB_PASSWORD: ci-test-${{ github.run_id }}-${{ github.run_attempt }}
+      DB_URL: jdbc:postgresql://127.0.0.1:54330/starter_test
+      DB_USERNAME: starter_test_app
+      STARTER_ALLOW_TEST_DATABASE: "true"
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: maven }
       - name: Start disposable PostgreSQL
         run: |
-          docker compose up -d db
+          docker compose -f compose.test.yaml up -d db
+          ready=0
           for i in $(seq 1 30); do
-            if docker compose exec -T db pg_isready -U app -d starter_test; then break; fi
+            if docker compose -f compose.test.yaml exec -T db pg_isready -U starter_test_app -d starter_test; then ready=1; break; fi
             sleep 2
           done
+          test "$ready" = "1"
       - name: Suite before crash (Flyway creates schema)
         run: ./mvnw -B -Dspring.profiles.active=pgtest test
       - name: Write crash marker
         run: |
-          docker compose exec -T db psql -U app -d starter_test -v ON_ERROR_STOP=1 \
+          docker compose -f compose.test.yaml exec -T db psql -U starter_test_app -d starter_test -v ON_ERROR_STOP=1 \
             -c "create table crash_marker (id int primary key, value text);" \
             -c "insert into crash_marker values (1, 'before-crash');" \
             -c "checkpoint;"
       - name: Abrupt shutdown (SIGKILL)
-        run: docker compose kill db && docker compose ps -a
+        run: docker compose -f compose.test.yaml kill db && docker compose -f compose.test.yaml ps -a
       - name: Restart on same volume and verify marker
         run: |
-          docker compose up -d db
+          docker compose -f compose.test.yaml up -d db
+          ready=0
           for i in $(seq 1 30); do
-            if docker compose exec -T db pg_isready -U app -d starter_test; then break; fi
+            if docker compose -f compose.test.yaml exec -T db pg_isready -U starter_test_app -d starter_test; then ready=1; break; fi
             sleep 2
           done
-          value=$(docker compose exec -T db psql -U app -d starter_test -tA \
+          test "$ready" = "1"
+          value=$(docker compose -f compose.test.yaml exec -T db psql -U starter_test_app -d starter_test -tA \
             -c "select value from crash_marker where id = 1;")
           echo "marker after crash: $value"
           test "$value" = "before-crash"
@@ -170,20 +302,31 @@ jobs:
         run: ./mvnw -B -Dspring.profiles.active=pgtest test
       - name: Clean up disposable volume
         if: always()
-        run: docker compose down -v
+        run: docker compose -f compose.test.yaml down -v
 
   dependency-audit:
     name: Vulnerability audit (Trivy)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with: { distribution: temurin, java-version: "21", cache: maven }
+      - name: Reproducible jar (two clean builds, identical SHA-256)
+        run: |
+          ./mvnw -B -DskipTests clean package
+          sha256sum target/*.jar | tee /tmp/jar-build-1.sha256
+          ./mvnw -B -DskipTests clean package
+          sha256sum target/*.jar | tee /tmp/jar-build-2.sha256
+          diff /tmp/jar-build-1.sha256 /tmp/jar-build-2.sha256
+          echo "jar is bit-for-bit reproducible"
       - name: Generate CycloneDX SBOM (all scopes, incl. test/dev)
-        run: ./mvnw -B -DskipTests package && ls -la target/bom.json
+        run: |
+          ./mvnw -B -DskipTests package
+          cp target/classes/META-INF/sbom/application.cdx.json target/bom.json
+          ls -la target/bom.json
       - name: Upload SBOM
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sbom-cyclonedx
           path: target/bom.json
@@ -192,10 +335,19 @@ jobs:
         run: docker build -t spring-boot-starter:ci .
       - name: Trivy image scan (OS + Java dependencies)
         run: |
+          set -o pipefail
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
             aquasec/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
             image --scanners vuln --severity HIGH,CRITICAL --exit-code 1 \
-            --skip-version-check --format table spring-boot-starter:ci
+            --skip-version-check --format table spring-boot-starter:ci \
+            | tee trivy-image-report.txt
+      - name: Upload Trivy image report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-image-report
+          path: trivy-image-report.txt
+          if-no-files-found: ignore
       - name: Trivy filesystem scan (secrets and misconfiguration)
         if: always()
         run: |
