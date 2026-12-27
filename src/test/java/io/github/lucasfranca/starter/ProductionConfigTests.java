@@ -55,6 +55,19 @@ class ProductionConfigTests {
     }
 
     @Test
+    void errorResponsesAndLeastPrivilegeDefaultsHold() throws IOException {
+        Properties p = productionProperties();
+        assertThat(p.getProperty("server.error.include-message")).isEqualTo("never");
+        assertThat(p.getProperty("server.error.include-stacktrace")).isEqualTo("never");
+        assertThat(p.getProperty("server.error.include-exception")).isEqualTo("false");
+        assertThat(p.getProperty("spring.datasource.username")).contains("app_runtime");
+        assertThat(p.getProperty("spring.flyway.user")).contains("FLYWAY_USERNAME");
+        assertThat(p.getProperty("spring.datasource.hikari.connection-init-sql"))
+                .contains("statement_timeout").contains("lock_timeout");
+        assertThat(p.getProperty("spring.jpa.show-sql")).isEqualTo("false");
+    }
+
+    @Test
     void schemaSafetyDefaultsHold() throws IOException {
         Properties p = productionProperties();
         assertThat(p.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("validate");
