@@ -17,7 +17,9 @@ import java.util.regex.Pattern;
  *   <li>PostgreSQL requires a non-blank password (no default, no empty
  *       {@code DB_PASSWORD}); a separate Flyway migration user, when
  *       configured, also requires its own non-blank password.</li>
- *   <li>Pool sizes and timeouts must be positive, bounded and coherent.</li>
+ *   <li>Pool sizes and timeouts must be positive, bounded and coherent,
+ *       including the server-side statement/lock timeouts that are
+ *       interpolated into the pool connection-init SQL.</li>
  *   <li>The {@code pgtest} profile is guarded in layers so integration
  *       tests cannot touch development/production data by mistake:
  *       explicit opt-in ({@code STARTER_ALLOW_TEST_DATABASE=true}), an
@@ -58,7 +60,10 @@ public class DatabaseConfigEnvironmentPostProcessor implements EnvironmentPostPr
                 environment.getProperty("spring.datasource.hikari.idle-timeout", Long.class),
                 environment.getProperty("spring.datasource.hikari.max-lifetime", Long.class),
                 environment.getProperty("spring.datasource.hikari.keepalive-time", Long.class),
-                environment.getProperty("spring.datasource.hikari.leak-detection-threshold", Long.class)));
+                environment.getProperty("spring.datasource.hikari.leak-detection-threshold", Long.class),
+                environment.getProperty("FLYWAY_PASSWORD"),
+                environment.getProperty("DB_STATEMENT_TIMEOUT_MS"),
+                environment.getProperty("DB_LOCK_TIMEOUT_MS")));
     }
 
     record Config(String url, String username, String password,
@@ -66,7 +71,8 @@ public class DatabaseConfigEnvironmentPostProcessor implements EnvironmentPostPr
                   String testOptIn, String allowedTestDatabase, String allowedTestUsername,
                   Integer maxPool, Integer minIdle, Long connectionTimeout,
                   Long validationTimeout, Long idleTimeout, Long maxLifetime,
-                  Long keepaliveTime, Long leakDetectionThreshold) {
+                  Long keepaliveTime, Long leakDetectionThreshold,
+                  String flywayPasswordEnv, String statementTimeout, String lockTimeout) {
     }
 
     static void validate(Config c) {
@@ -83,11 +89,73 @@ public class DatabaseConfigEnvironmentPostProcessor implements EnvironmentPostPr
                     "FLYWAY_PASSWORD is required and must not be blank when a separate "
                             + "migration user (FLYWAY_USERNAME) is configured.");
         }
+        // application.properties falls back to DB_PASSWORD so single-user
+        // deployments keep working. With a separate migration user that
+        // fallback must not silently substitute the runtime password: if
+        // FLYWAY_PASSWORD itself is unset and the resolved Flyway password
+        // is exactly the datasource password, it came from the fallback.
+        // (An explicitly configured, different Flyway password from another
+        // config source still passes; setting FLYWAY_PASSWORD explicitly,
+        // even to the same value, also passes.)
+        if (postgres && c.flywayUser() != null && !c.flywayUser().isBlank()
+                && !c.flywayUser().equals(c.username())
+                && (c.flywayPasswordEnv() == null || c.flywayPasswordEnv().isBlank())
+                && c.flywayPassword() != null && c.flywayPassword().equals(c.password())) {
+            throw new IllegalStateException(
+                    "FLYWAY_PASSWORD is required and must not be blank when a separate "
+                            + "migration user (FLYWAY_USERNAME) is configured; the runtime "
+                            + "DB_PASSWORD is never reused for migrations.");
+        }
         if (postgres && c.activeProfiles() != null
                 && Arrays.asList(c.activeProfiles()).contains("pgtest")) {
             validateTestDatabase(c);
         }
         validatePool(c);
+        validateServerTimeouts(c);
+    }
+
+    /**
+     * DB_STATEMENT_TIMEOUT_MS / DB_LOCK_TIMEOUT_MS are interpolated into the
+     * Hikari connection-init SQL, so they are validated here as plain
+     * positive integers (milliseconds) before any datasource exists: a
+     * non-numeric or incoherent value fails fast with a clear message
+     * instead of breaking pool initialization (or the SQL) later. Zero is
+     * rejected because in PostgreSQL it disables the timeout, which would
+     * silently remove the guardrail.
+     */
+    private static void validateServerTimeouts(Config c) {
+        long statement = parseTimeoutMs("DB_STATEMENT_TIMEOUT_MS", c.statementTimeout(), 30000L);
+        long lock = parseTimeoutMs("DB_LOCK_TIMEOUT_MS", c.lockTimeout(), 5000L);
+        if (lock > statement) {
+            throw new IllegalStateException(
+                    "DB_LOCK_TIMEOUT_MS (" + lock + ") must not exceed "
+                            + "DB_STATEMENT_TIMEOUT_MS (" + statement + ")");
+        }
+    }
+
+    private static long parseTimeoutMs(String name, String raw, long defaultValue) {
+        if (raw == null) {
+            return defaultValue;
+        }
+        // Blank is not "unset": the property placeholder would resolve to
+        // an empty string inside the connection-init SQL, so reject it
+        // here with the same clear message.
+        if (raw.isBlank()) {
+            throw new IllegalStateException(
+                    name + " must be a positive integer (milliseconds), got a blank value");
+        }
+        long value;
+        try {
+            value = Long.parseLong(raw.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalStateException(
+                    name + " must be a positive integer (milliseconds), got '" + raw + "'");
+        }
+        if (value <= 0 || value > Integer.MAX_VALUE) {
+            throw new IllegalStateException(
+                    name + " must be a positive integer (milliseconds), got " + value);
+        }
+        return value;
     }
 
     private static void validateTestDatabase(Config c) {
