@@ -19,17 +19,29 @@ Thanks for your interest in improving this starter.
 
 ```bash
 ./mvnw test                                   # fast suite (H2)
-export DB_PASSWORD='choose-a-strong-local-password'
-# Isolated test stack (starter_test, port 54330, starter-test-db volume):
+# Isolated test stack (project starter-test, database starter_test,
+# port 127.0.0.1:54330, disposable starter-test-db volume, dedicated
+# user starter_test_app with its own credential):
+export TEST_DB_PASSWORD='choose-a-disposable-test-password'
 docker compose -f compose.test.yaml up -d --wait db
-DB_URL=jdbc:postgresql://127.0.0.1:54330/starter_test DB_USERNAME=app \
+STARTER_ALLOW_TEST_DATABASE=true \
+DB_URL=jdbc:postgresql://127.0.0.1:54330/starter_test \
+DB_USERNAME=starter_test_app DB_PASSWORD="$TEST_DB_PASSWORD" \
   ./mvnw -Dspring.profiles.active=pgtest test
 docker compose -f compose.test.yaml down -v   # disposable test volume only
 ```
 
-Never clean up tests with a plain `docker compose down -v`: that targets the
-development stack and deletes the `starter-db` volume. The `pgtest` profile
-also refuses to run against a database whose name does not contain `test`.
+The development stack is separate in every dimension (project
+`starter-dev`, database `starter`, port 127.0.0.1:54329) and its volume
+`starter-dev-db` is **external**, so no `docker compose down -v` variant
+can delete development data — removing it is an explicit
+`docker volume rm starter-dev-db`. Defense in depth in code: the
+`pgtest` profile refuses to start unless all of these hold — explicit
+opt-in `STARTER_ALLOW_TEST_DATABASE=true`, database name exactly on the
+allowlist (`starter_test` by default; reserved names such as `starter`
+can never be allowlisted, and a name merely containing "test" is
+refused), dedicated test user `starter_test_app`, and host port other
+than the development port 54329.
 
 ## Pull requests
 

@@ -23,9 +23,16 @@ initial response within a few days.
   development host port. The development Compose volume is external, so
   `docker compose down -v` cannot delete development data.
 - Least-privilege database users in Compose: `app_runtime` has DML only
-  (no DDL), `app_migrator` owns the schema and runs Flyway, and the
-  bootstrap superuser is never used by the application. Server-side
-  `statement_timeout`/`lock_timeout` bound every pooled connection.
+  (no DDL) and no access at all to `flyway_schema_history` (migration
+  `V2` revokes the default-privileges grant from `app_runtime` and
+  `PUBLIC`; CI proves select/insert/update/delete/truncate are denied
+  while application-table DML, including on future tables, still works),
+  `app_migrator` owns the
+  schema and runs Flyway, and the bootstrap superuser is never used by
+  the application. A separate migration user requires its own
+  `FLYWAY_PASSWORD` (never the runtime password). Server-side
+  `statement_timeout`/`lock_timeout` bound every pooled connection and
+  are validated as positive integers at startup.
 - Error responses never include messages, binding errors or stack traces;
   SQL logging is off.
 - Credentials only via environment variables; `.env` files are git-ignored.

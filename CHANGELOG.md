@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `CONTRIBUTING.md` development commands synchronized with the isolated
+  test stack (opt-in, dedicated test user/credential, exact allowlist,
+  external development volume).
+- Runtime role no longer has any access to `flyway_schema_history`:
+  default privileges granted it DML on every migrator-created table;
+  Java migration `V2` revokes all privileges from `app_runtime` and
+  `PUBLIC` (schema-qualified; no-op on H2/single-user stacks, applied on
+  next startup for existing databases, future application tables keep
+  runtime DML). Proven by negative tests (select/insert/update/delete/
+  truncate denied, privilege matrix empty) in CI against the Compose
+  stack and by the opt-in `FlywayHistoryPrivilegeTests` (39 tests total,
+  that one skipped without split-role environment).
+- A separate Flyway migration user without `FLYWAY_PASSWORD` now fails
+  fast at startup instead of silently falling back to the runtime
+  `DB_PASSWORD` (single-user deployments keep the fallback).
+- `DB_STATEMENT_TIMEOUT_MS` / `DB_LOCK_TIMEOUT_MS` are validated as
+  positive, coherent integers at startup before being interpolated into
+  the pool connection-init SQL.
+
 ## [0.3.0] - 2026-12-26
 
 ### Added
