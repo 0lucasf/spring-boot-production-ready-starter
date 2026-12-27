@@ -67,25 +67,25 @@ Diagramas SVG estáticos (tema claro/escuro), separados por assunto para cada vi
 
 ![Diagrama de arquitetura: configuração por ambiente validada fail-fast, a aplicação Spring Boot com a entidade JPA SampleRecord, pool HikariCP e migrações Flyway, probes de saúde do Actuator como única superfície HTTP, e PostgreSQL 16. Não há API de negócio nem autenticação no starter.](docs/diagrams/architecture.pt-BR.svg)
 
-Fonte editável (Mermaid): [docs/diagrams/architecture.pt-BR.mmd](docs/diagrams/architecture.pt-BR.mmd).
+[Ampliar diagrama](docs/diagrams/architecture.pt-BR.svg) · Fonte editável (Mermaid): [docs/diagrams/architecture.pt-BR.mmd](docs/diagrams/architecture.pt-BR.mmd).
 
 ### Docker e PostgreSQL
 
 ![Diagrama Docker: build multi-stage do Temurin 21 JDK para JRE Alpine rodando como nobody com healthcheck de readiness; serviço app do Compose em 127.0.0.1:8080 somente leitura e sem capabilities, dependendo de um PostgreSQL 16 fixado por digest e saudável em 127.0.0.1:54329, usuários de banco com privilégio mínimo do script de inicialização e volume de dados externo.](docs/diagrams/docker-postgresql.pt-BR.svg)
 
-Fonte editável (Mermaid): [docs/diagrams/docker-postgresql.pt-BR.mmd](docs/diagrams/docker-postgresql.pt-BR.mmd).
+[Ampliar diagrama](docs/diagrams/docker-postgresql.pt-BR.svg) · Fonte editável (Mermaid): [docs/diagrams/docker-postgresql.pt-BR.mmd](docs/diagrams/docker-postgresql.pt-BR.mmd).
 
 ### Pipeline de CI
 
 ![Diagrama de CI: push, pull request ou disparo manual roda quatro jobs em paralelo — testes de integração contra PostgreSQL real via TCP, verificações da stack Docker e Compose, recuperação de crash após SIGKILL do PostgreSQL e auditoria de vulnerabilidades com Trivy — além de atualizações semanais do Dependabot, cada uma exigindo revisão e CI verde.](docs/diagrams/ci-pipeline.pt-BR.svg)
 
-Fonte editável (Mermaid): [docs/diagrams/ci-pipeline.pt-BR.mmd](docs/diagrams/ci-pipeline.pt-BR.mmd).
+[Ampliar diagrama](docs/diagrams/ci-pipeline.pt-BR.svg) · Fonte editável (Mermaid): [docs/diagrams/ci-pipeline.pt-BR.mmd](docs/diagrams/ci-pipeline.pt-BR.mmd).
 
 ## Banco de desenvolvimento × banco de teste (isolamento)
 
 ![Diagrama de isolamento comparando as stacks de desenvolvimento e teste: starter-dev com banco starter na porta 54329 e volume externo starter-dev-db contra starter-test com banco starter_test na porta 54330 e volume descartável, além da trava do perfil pgtest no código, que recusa qualquer banco que não seja exatamente o banco de teste da allowlist.](docs/diagrams/dev-test-isolation.pt-BR.svg)
 
-Fonte editável (Mermaid): [docs/diagrams/dev-test-isolation.pt-BR.mmd](docs/diagrams/dev-test-isolation.pt-BR.mmd).
+[Ampliar diagrama](docs/diagrams/dev-test-isolation.pt-BR.svg) · Fonte editável (Mermaid): [docs/diagrams/dev-test-isolation.pt-BR.mmd](docs/diagrams/dev-test-isolation.pt-BR.mmd).
 
 | | Desenvolvimento (`compose.yaml`) | Testes de integração (`compose.test.yaml`) |
 |---|---|---|

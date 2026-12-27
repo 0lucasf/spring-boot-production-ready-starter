@@ -43,7 +43,7 @@
 <rect class="group" x="40" y="118" width="1000" height="300" rx="16"/>
 <text class="grouplabel" x="60" y="148" text-anchor="start">Dockerfile — image build</text>
 <rect class="group" x="40" y="448" width="1000" height="300" rx="16"/>
-<text class="grouplabel" x="60" y="478" text-anchor="start">compose.yaml — starter-dev</text>
+<text class="grouplabel" x="232" y="478" text-anchor="start">compose.yaml — starter-dev</text>
 <polyline class="rel" points="360,230 395,230"/>
 <circle cx="360" cy="230" r="4.5" class="arrow"/>
 <circle cx="395" cy="230" r="4.5" class="arrow"/>

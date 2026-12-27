@@ -41,7 +41,7 @@
 <text class="subtitle" x="40" y="78" text-anchor="start">Spring Boot 4.1.4 · Java 21 · only real components from src/ and application.properties</text>
 <line x1="40" y1="96" x2="1040" y2="96" stroke="#0b6e6e" stroke-width="3"/>
 <rect class="group" x="330" y="118" width="430" height="560" rx="16"/>
-<text class="grouplabel" x="350" y="148" text-anchor="start">Spring Boot application</text>
+<text class="grouplabel" x="350" y="140" text-anchor="start">Spring Boot application</text>
 <polyline class="rel" points="290,205 365,205"/>
 <circle cx="290" cy="205" r="4.5" class="arrow"/>
 <circle cx="365" cy="205" r="4.5" class="arrow"/>

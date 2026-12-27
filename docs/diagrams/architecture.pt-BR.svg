@@ -41,7 +41,7 @@
 <text class="subtitle" x="40" y="78" text-anchor="start">Spring Boot 4.1.4 · Java 21 · só componentes reais de src/ e application.properties</text>
 <line x1="40" y1="96" x2="1040" y2="96" stroke="#0b6e6e" stroke-width="3"/>
 <rect class="group" x="330" y="118" width="430" height="560" rx="16"/>
-<text class="grouplabel" x="350" y="148" text-anchor="start">Aplicação Spring Boot</text>
+<text class="grouplabel" x="350" y="140" text-anchor="start">Aplicação Spring Boot</text>
 <polyline class="rel" points="290,205 365,205"/>
 <circle cx="290" cy="205" r="4.5" class="arrow"/>
 <circle cx="365" cy="205" r="4.5" class="arrow"/>
@@ -78,7 +78,7 @@
 <text class="boxhead" x="62" y="574" text-anchor="start">HTTP (só health)</text>
 <text class="boxmono" x="62" y="604" text-anchor="start">/actuator/health/liveness</text>
 <text class="boxmono" x="62" y="628" text-anchor="start">/actuator/health/readiness</text>
-<text class="boxline" x="62" y="652" text-anchor="start">sem detalhes nem componentes</text>
+<text class="boxline" x="62" y="652" text-anchor="start">sem detalhes/componentes</text>
 <rect class="card" x="365" y="150" width="360" height="134" rx="14"/>
 <rect x="365" y="150" width="8" height="134" rx="4" fill="#15803d"/>
 <text class="boxhead" x="387" y="184" text-anchor="start">StarterApplication</text>

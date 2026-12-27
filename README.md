@@ -68,25 +68,25 @@ Static SVG diagrams (light/dark aware), split by concern so each view shows only
 
 ![Architecture diagram: environment configuration validated fail-fast, the Spring Boot application with SampleRecord JPA entity, HikariCP pool and Flyway migrations, Actuator health probes as the only HTTP surface, and PostgreSQL 16. There is no business API or authentication in the starter.](docs/diagrams/architecture.svg)
 
-Editable source (Mermaid): [docs/diagrams/architecture.mmd](docs/diagrams/architecture.mmd).
+[View full-size diagram](docs/diagrams/architecture.svg) · Editable source (Mermaid): [docs/diagrams/architecture.mmd](docs/diagrams/architecture.mmd).
 
 ### Docker and PostgreSQL
 
 ![Docker diagram: multi-stage build from Temurin 21 JDK to Alpine JRE running as nobody with a readiness healthcheck; Compose app service on 127.0.0.1:8080 read-only with all capabilities dropped, depending on a healthy digest-pinned PostgreSQL 16 on 127.0.0.1:54329, least-privilege database users from the init script, and an external data volume.](docs/diagrams/docker-postgresql.svg)
 
-Editable source (Mermaid): [docs/diagrams/docker-postgresql.mmd](docs/diagrams/docker-postgresql.mmd).
+[View full-size diagram](docs/diagrams/docker-postgresql.svg) · Editable source (Mermaid): [docs/diagrams/docker-postgresql.mmd](docs/diagrams/docker-postgresql.mmd).
 
 ### CI pipeline
 
 ![CI diagram: push, pull request or manual dispatch runs four parallel jobs — integration tests against real PostgreSQL over TCP, Docker and Compose stack checks, crash recovery after SIGKILL of PostgreSQL, and Trivy vulnerability audit — plus weekly Dependabot updates that each need review and green CI.](docs/diagrams/ci-pipeline.svg)
 
-Editable source (Mermaid): [docs/diagrams/ci-pipeline.mmd](docs/diagrams/ci-pipeline.mmd).
+[View full-size diagram](docs/diagrams/ci-pipeline.svg) · Editable source (Mermaid): [docs/diagrams/ci-pipeline.mmd](docs/diagrams/ci-pipeline.mmd).
 
 ## Development vs. test database (isolation)
 
 ![Isolation diagram comparing development and test stacks: starter-dev with database starter on port 54329 and external volume starter-dev-db versus starter-test with database starter_test on port 54330 and disposable volume, plus the pgtest profile guard in code that refuses any database that is not exactly the allowlisted test database.](docs/diagrams/dev-test-isolation.svg)
 
-Editable source (Mermaid): [docs/diagrams/dev-test-isolation.mmd](docs/diagrams/dev-test-isolation.mmd).
+[View full-size diagram](docs/diagrams/dev-test-isolation.svg) · Editable source (Mermaid): [docs/diagrams/dev-test-isolation.mmd](docs/diagrams/dev-test-isolation.mmd).
 
 | | Development (`compose.yaml`) | Integration tests (`compose.test.yaml`) |
 |---|---|---|

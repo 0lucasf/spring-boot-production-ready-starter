@@ -2,9 +2,9 @@
 flowchart TB
     TRIG["push · pull_request · workflow_dispatch<br/>actions pinned by SHA · contents: read"] --> JOBS
     subgraph JOBS["4 parallel jobs"]
-        J1["test-postgres-tcp<br/>real PostgreSQL over TCP"]
-        J2["docker-compose<br/>readiness 200 UP · outage/recovery"]
-        J3["crash-recovery<br/>SIGKILL PostgreSQL, suite re-runs"]
-        J4["dependency-audit<br/>Trivy HIGH/CRITICAL fail"]
+        J1["test-postgres-tcp<br/>integration tests vs real PostgreSQL (TCP)<br/>no mocks for the database"]
+        J2["docker-compose<br/>image + Compose stack · readiness 200 UP<br/>DB outage/recovery, logs, graceful shutdown"]
+        J3["crash-recovery<br/>PostgreSQL SIGKILLed on disposable test volume<br/>suite must pass again after recovery"]
+        J4["dependency-audit<br/>Trivy image audit · HIGH/CRITICAL fail the job<br/>secret + misconfiguration scanning of the repo"]
     end
     DEP["Dependabot weekly<br/>Maven · Docker · Actions"] -.->|"PR needs review + green CI"| TRIG

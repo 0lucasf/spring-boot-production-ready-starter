@@ -43,7 +43,7 @@
 <rect class="group" x="40" y="118" width="1000" height="300" rx="16"/>
 <text class="grouplabel" x="60" y="148" text-anchor="start">Dockerfile — build da imagem</text>
 <rect class="group" x="40" y="448" width="1000" height="300" rx="16"/>
-<text class="grouplabel" x="60" y="478" text-anchor="start">compose.yaml — starter-dev</text>
+<text class="grouplabel" x="232" y="478" text-anchor="start">compose.yaml — starter-dev</text>
 <polyline class="rel" points="360,230 395,230"/>
 <circle cx="360" cy="230" r="4.5" class="arrow"/>
 <circle cx="395" cy="230" r="4.5" class="arrow"/>
@@ -97,8 +97,8 @@
 <text class="boxline" x="742" y="612" text-anchor="start">nunca apaga dados de dev</text>
 <rect class="chip" x="349" y="214" width="56" height="32" rx="16"/>
 <text class="chiptxt" x="377" y="235" text-anchor="middle">jar</text>
-<rect class="chip" x="662" y="214" width="81" height="32" rx="16"/>
-<text class="chiptxt" x="702" y="235" text-anchor="middle">verifica</text>
+<rect class="chip" x="652" y="214" width="81" height="32" rx="16"/>
+<text class="chiptxt" x="692" y="235" text-anchor="middle">verifica</text>
 <rect class="chip" x="344" y="404" width="66" height="32" rx="16"/>
 <text class="chiptxt" x="377" y="425" text-anchor="middle">imagem</text>
 <rect class="chip" x="427" y="652" width="225" height="32" rx="16"/>

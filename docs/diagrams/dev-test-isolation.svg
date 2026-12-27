@@ -85,7 +85,7 @@
 <rect x="190" y="575" width="8" height="110" rx="4" fill="#0369a1"/>
 <text class="boxhead" x="212" y="609" text-anchor="start">pgtest guard in code (defense in depth)</text>
 <text class="boxmono" x="212" y="639" text-anchor="start">STARTER_ALLOW_TEST_DATABASE=true · exact allowlist name (starter_test)</text>
-<text class="boxmono" x="212" y="663" text-anchor="start">dedicated user starter_test_app · host port ≠ 54329 · “contains test” is rejected</text>
+<text class="boxmono" x="212" y="663" text-anchor="start">dedicated user starter_test_app · host port != 54329 · “contains test” is rejected</text>
 <rect class="chip" x="247" y="339" width="56" height="32" rx="16"/>
 <text class="chiptxt" x="275" y="360" text-anchor="middle">data</text>
 <rect class="chip" x="777" y="339" width="56" height="32" rx="16"/>

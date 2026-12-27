@@ -85,7 +85,7 @@
 <rect x="190" y="575" width="8" height="110" rx="4" fill="#0369a1"/>
 <text class="boxhead" x="212" y="609" text-anchor="start">Trava pgtest no código (defesa em profundidade)</text>
 <text class="boxmono" x="212" y="639" text-anchor="start">STARTER_ALLOW_TEST_DATABASE=true · nome exato na allowlist (starter_test)</text>
-<text class="boxmono" x="212" y="663" text-anchor="start">usuário dedicado starter_test_app · porta ≠ 54329 · “contém test” é rejeitado</text>
+<text class="boxmono" x="212" y="663" text-anchor="start">usuário dedicado starter_test_app · porta != 54329 · “contém test” é rejeitado</text>
 <rect class="chip" x="246" y="339" width="58" height="32" rx="16"/>
 <text class="chiptxt" x="275" y="360" text-anchor="middle">dados</text>
 <rect class="chip" x="776" y="339" width="58" height="32" rx="16"/>
