@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 890" width="1080" height="890" role="img" aria-labelledby="t d">
+<title id="t">Development × test database isolation</title><desc id="d">Isolation diagram comparing development and test stacks: starter-dev with database starter on port 54329 and external volume starter-dev-db versus starter-test with database starter_test on port 54330 and disposable volume, plus the pgtest profile guard in code that refuses any database that is not exactly the allowlisted test database.</desc>
+<style>
+  .bg{fill:#f6f8fb} .card{fill:#ffffff;stroke:#c3cede;stroke-width:1.5}
+  .group{fill:#eef3f9;stroke:#b9c8dc;stroke-width:1.5;stroke-dasharray:7 5}
+  .title{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:30px;font-weight:700;fill:#0f2233}
+  .subtitle{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16.5px;font-weight:400;fill:#486581}
+  .head{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;font-weight:700;fill:#ffffff}
+  .headsub{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;font-weight:400;fill:#dbeafe}
+  .field{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:400;fill:#16324a}
+  .ftype{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14.5px;font-weight:400;fill:#627d98}
+  .tag{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#0b6e6e}
+  .null{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#b45309}
+  .rowline{stroke:#e6edf5;stroke-width:1}
+  .rel{fill:none;stroke:#33506e;stroke-width:2.2}
+  .relapp{fill:none;stroke:#b45309;stroke-width:2.2;stroke-dasharray:8 6}
+  .card-n{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:700;fill:#0f2233}
+  .chip{fill:#ffffff;stroke:#b9c8dc;stroke-width:1.2}
+  .chiptxt{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:14.5px;font-weight:600;fill:#243b53}
+  .notehead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16.5px;font-weight:700;fill:#0f2233}
+  .note{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15.5px;font-weight:400;fill:#334e68}
+  .boxhead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:17.5px;font-weight:700;fill:#0f2233}
+  .boxline{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:400;fill:#334e68}
+  .boxmono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:400;fill:#334e68}
+  .grouplabel{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:700;fill:#33506e}
+  .arrow{fill:#33506e} .arrowapp{fill:#b45309}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#0b1420} .card{fill:#122033;stroke:#33506e}
+    .group{fill:#0e1a2b;stroke:#33506e}
+    .title{fill:#eaf2fb} .subtitle{fill:#9fb3c8}
+    .field{fill:#dbeafe} .ftype{fill:#8aa5bd} .tag{fill:#5eead4} .null{fill:#fbbf24}
+    .rowline{stroke:#1e344d} .rel{stroke:#9fb3c8} .relapp{stroke:#f59e0b}
+    .card-n{fill:#eaf2fb} .chip{fill:#122033;stroke:#33506e} .chiptxt{fill:#dbeafe}
+    .notehead{fill:#eaf2fb} .note{fill:#b8cadd}
+    .boxhead{fill:#eaf2fb} .boxline{fill:#b8cadd} .boxmono{fill:#b8cadd}
+    .grouplabel{fill:#9fb3c8} .arrow{fill:#9fb3c8} .arrowapp{fill:#f59e0b}
+  }
+</style>
+<rect class="bg" x="0" y="0" width="1080" height="890" rx="18"/>
+<text class="title" x="40" y="48" text-anchor="start">Development × test database isolation</text>
+<text class="subtitle" x="40" y="78" text-anchor="start">Different Compose file, project, database, port, volume, user and credential in every dimension</text>
+<line x1="40" y1="96" x2="1040" y2="96" stroke="#0b6e6e" stroke-width="3"/>
+<rect class="group" x="40" y="118" width="470" height="420" rx="16"/>
+<text class="grouplabel" x="60" y="148" text-anchor="start">Development — compose.yaml</text>
+<rect class="group" x="570" y="118" width="470" height="420" rx="16"/>
+<text class="grouplabel" x="590" y="148" text-anchor="start">Integration tests — compose.test.yaml</text>
+<polyline class="rel" points="275,330 275,380"/>
+<circle cx="275" cy="330" r="4.5" class="arrow"/>
+<circle cx="275" cy="380" r="4.5" class="arrow"/>
+<polyline class="rel" points="805,330 805,380"/>
+<circle cx="805" cy="330" r="4.5" class="arrow"/>
+<circle cx="805" cy="380" r="4.5" class="arrow"/>
+<polyline class="relapp" points="805,510 805,545 700,545 700,575"/>
+<circle cx="805" cy="510" r="4.5" class="arrowapp"/>
+<circle cx="700" cy="575" r="4.5" class="arrowapp"/>
+<rect class="card" x="70" y="165" width="410" height="182" rx="14"/>
+<rect x="70" y="165" width="8" height="182" rx="4" fill="#15803d"/>
+<text class="boxhead" x="92" y="199" text-anchor="start">starter-dev</text>
+<text class="boxmono" x="92" y="229" text-anchor="start">database: starter (or $DB_NAME)</text>
+<text class="boxmono" x="92" y="253" text-anchor="start">host port: 127.0.0.1:54329</text>
+<text class="boxline" x="92" y="277" text-anchor="start">app port: 127.0.0.1:8080</text>
+<text class="boxline" x="92" y="301" text-anchor="start">users: starter_admin / app_migrator /</text>
+<text class="boxline" x="92" y="325" text-anchor="start">app_runtime · 3 mandatory passwords</text>
+<rect class="card" x="70" y="380" width="410" height="134" rx="14"/>
+<rect x="70" y="380" width="8" height="134" rx="4" fill="#6d28d9"/>
+<text class="boxhead" x="92" y="414" text-anchor="start">starter-dev-db — EXTERNAL</text>
+<text class="boxline" x="92" y="444" text-anchor="start">down -v can never delete it</text>
+<text class="boxmono" x="92" y="468" text-anchor="start">deleting dev data is explicit:</text>
+<text class="boxline" x="92" y="492" text-anchor="start">docker volume rm starter-dev-db</text>
+<rect class="card" x="600" y="165" width="410" height="182" rx="14"/>
+<rect x="600" y="165" width="8" height="182" rx="4" fill="#be185d"/>
+<text class="boxhead" x="622" y="199" text-anchor="start">starter-test</text>
+<text class="boxmono" x="622" y="229" text-anchor="start">database: starter_test (fixed)</text>
+<text class="boxmono" x="622" y="253" text-anchor="start">host port: 127.0.0.1:54330</text>
+<text class="boxline" x="622" y="277" text-anchor="start">no app port — tests run on host</text>
+<text class="boxline" x="622" y="301" text-anchor="start">user: starter_test_app</text>
+<text class="boxline" x="622" y="325" text-anchor="start">credential: TEST_DB_PASSWORD</text>
+<rect class="card" x="600" y="380" width="410" height="134" rx="14"/>
+<rect x="600" y="380" width="8" height="134" rx="4" fill="#b45309"/>
+<text class="boxhead" x="622" y="414" text-anchor="start">starter-test-db — disposable</text>
+<text class="boxline" x="622" y="444" text-anchor="start">compose.test.yaml down -v</text>
+<text class="boxline" x="622" y="468" text-anchor="start">removes only this volume</text>
+<text class="boxline" x="622" y="492" text-anchor="start">safe to SIGKILL in crash tests</text>
+<rect class="card" x="190" y="575" width="700" height="110" rx="14"/>
+<rect x="190" y="575" width="8" height="110" rx="4" fill="#0369a1"/>
+<text class="boxhead" x="212" y="609" text-anchor="start">pgtest guard in code (defense in depth)</text>
+<text class="boxmono" x="212" y="639" text-anchor="start">STARTER_ALLOW_TEST_DATABASE=true · exact allowlist name (starter_test)</text>
+<text class="boxmono" x="212" y="663" text-anchor="start">dedicated user starter_test_app · host port ≠ 54329 · “contains test” is rejected</text>
+<rect class="chip" x="247" y="339" width="56" height="32" rx="16"/>
+<text class="chiptxt" x="275" y="360" text-anchor="middle">data</text>
+<rect class="chip" x="777" y="339" width="56" height="32" rx="16"/>
+<text class="chiptxt" x="805" y="360" text-anchor="middle">data</text>
+<rect class="chip" x="708" y="529" width="88" height="32" rx="16"/>
+<text class="chiptxt" x="752" y="550" text-anchor="middle">must pass</text>
+<rect class="card" x="40" y="721" width="1000" height="133" rx="14"/>
+<line x1="540" y1="737" x2="540" y2="838" class="rowline"/>
+<text class="notehead" x="64" y="757" text-anchor="start">Why it matters</text>
+<text class="notehead" x="564" y="757" text-anchor="start">Reserved names</text>
+<text class="note" x="64" y="787" text-anchor="start">• test cleanup can never delete dev data</text>
+<text class="note" x="64" y="812" text-anchor="start">• both stacks can run at the same time</text>
+<text class="note" x="64" y="837" text-anchor="start">• crash tests kill only the test database</text>
+<text class="note" x="564" y="787" text-anchor="start">• starter can never be allowlisted</text>
+<text class="note" x="564" y="812" text-anchor="start">• allowlist match is exact, not substring</text>
+<text class="note" x="564" y="837" text-anchor="start">• guard refuses startup on any mismatch</text>
+</svg>

@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 953" width="1080" height="953" role="img" aria-labelledby="t d">
+<title id="t">Docker + PostgreSQL — stack de desenvolvimento</title><desc id="d">Diagrama Docker: build multi-stage do Temurin 21 JDK para JRE Alpine rodando como nobody com healthcheck de readiness; serviço app do Compose em 127.0.0.1:8080 somente leitura e sem capabilities, dependendo de um PostgreSQL 16 fixado por digest e saudável em 127.0.0.1:54329, usuários de banco com privilégio mínimo do script de inicialização e volume de dados externo.</desc>
+<style>
+  .bg{fill:#f6f8fb} .card{fill:#ffffff;stroke:#c3cede;stroke-width:1.5}
+  .group{fill:#eef3f9;stroke:#b9c8dc;stroke-width:1.5;stroke-dasharray:7 5}
+  .title{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:30px;font-weight:700;fill:#0f2233}
+  .subtitle{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16.5px;font-weight:400;fill:#486581}
+  .head{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;font-weight:700;fill:#ffffff}
+  .headsub{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;font-weight:400;fill:#dbeafe}
+  .field{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:400;fill:#16324a}
+  .ftype{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14.5px;font-weight:400;fill:#627d98}
+  .tag{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#0b6e6e}
+  .null{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#b45309}
+  .rowline{stroke:#e6edf5;stroke-width:1}
+  .rel{fill:none;stroke:#33506e;stroke-width:2.2}
+  .relapp{fill:none;stroke:#b45309;stroke-width:2.2;stroke-dasharray:8 6}
+  .card-n{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:700;fill:#0f2233}
+  .chip{fill:#ffffff;stroke:#b9c8dc;stroke-width:1.2}
+  .chiptxt{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:14.5px;font-weight:600;fill:#243b53}
+  .notehead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16.5px;font-weight:700;fill:#0f2233}
+  .note{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15.5px;font-weight:400;fill:#334e68}
+  .boxhead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:17.5px;font-weight:700;fill:#0f2233}
+  .boxline{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:400;fill:#334e68}
+  .boxmono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:400;fill:#334e68}
+  .grouplabel{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:700;fill:#33506e}
+  .arrow{fill:#33506e} .arrowapp{fill:#b45309}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#0b1420} .card{fill:#122033;stroke:#33506e}
+    .group{fill:#0e1a2b;stroke:#33506e}
+    .title{fill:#eaf2fb} .subtitle{fill:#9fb3c8}
+    .field{fill:#dbeafe} .ftype{fill:#8aa5bd} .tag{fill:#5eead4} .null{fill:#fbbf24}
+    .rowline{stroke:#1e344d} .rel{stroke:#9fb3c8} .relapp{stroke:#f59e0b}
+    .card-n{fill:#eaf2fb} .chip{fill:#122033;stroke:#33506e} .chiptxt{fill:#dbeafe}
+    .notehead{fill:#eaf2fb} .note{fill:#b8cadd}
+    .boxhead{fill:#eaf2fb} .boxline{fill:#b8cadd} .boxmono{fill:#b8cadd}
+    .grouplabel{fill:#9fb3c8} .arrow{fill:#9fb3c8} .arrowapp{fill:#f59e0b}
+  }
+</style>
+<rect class="bg" x="0" y="0" width="1080" height="953" rx="18"/>
+<text class="title" x="40" y="48" text-anchor="start">Docker + PostgreSQL — stack de desenvolvimento</text>
+<text class="subtitle" x="40" y="78" text-anchor="start">Dockerfile (multi-stage, fixado por digest) + compose.yaml (starter-dev, só loopback)</text>
+<line x1="40" y1="96" x2="1040" y2="96" stroke="#0b6e6e" stroke-width="3"/>
+<rect class="group" x="40" y="118" width="1000" height="300" rx="16"/>
+<text class="grouplabel" x="60" y="148" text-anchor="start">Dockerfile — build da imagem</text>
+<rect class="group" x="40" y="448" width="1000" height="300" rx="16"/>
+<text class="grouplabel" x="60" y="478" text-anchor="start">compose.yaml — starter-dev</text>
+<polyline class="rel" points="360,230 395,230"/>
+<circle cx="360" cy="230" r="4.5" class="arrow"/>
+<circle cx="395" cy="230" r="4.5" class="arrow"/>
+<polyline class="rel" points="685,230 720,230"/>
+<circle cx="685" cy="230" r="4.5" class="arrow"/>
+<circle cx="720" cy="230" r="4.5" class="arrow"/>
+<polyline class="rel" points="540,305 540,420 215,420 215,500"/>
+<circle cx="540" cy="305" r="4.5" class="arrow"/>
+<circle cx="215" cy="500" r="4.5" class="arrow"/>
+<polyline class="rel" points="360,560 395,560"/>
+<circle cx="360" cy="560" r="4.5" class="arrow"/>
+<circle cx="395" cy="560" r="4.5" class="arrow"/>
+<polyline class="rel" points="685,560 720,560"/>
+<circle cx="685" cy="560" r="4.5" class="arrow"/>
+<circle cx="720" cy="560" r="4.5" class="arrow"/>
+<rect class="card" x="70" y="170" width="290" height="134" rx="14"/>
+<rect x="70" y="170" width="8" height="134" rx="4" fill="#b45309"/>
+<text class="boxhead" x="92" y="204" text-anchor="start">Estágio de build</text>
+<text class="boxmono" x="92" y="234" text-anchor="start">eclipse-temurin:21-jdk</text>
+<text class="boxline" x="92" y="258" text-anchor="start">(fixado por digest)</text>
+<text class="boxline" x="92" y="282" text-anchor="start">./mvnw -DskipTests package</text>
+<rect class="card" x="395" y="170" width="290" height="134" rx="14"/>
+<rect x="395" y="170" width="8" height="134" rx="4" fill="#15803d"/>
+<text class="boxhead" x="417" y="204" text-anchor="start">Estágio runtime</text>
+<text class="boxmono" x="417" y="234" text-anchor="start">eclipse-temurin:21-jre-alpine</text>
+<text class="boxmono" x="417" y="258" text-anchor="start">(fixado por digest) · apk upgrade</text>
+<text class="boxline" x="417" y="282" text-anchor="start">USER nobody · EXPOSE 8080</text>
+<rect class="card" x="720" y="170" width="290" height="134" rx="14"/>
+<rect x="720" y="170" width="8" height="134" rx="4" fill="#0369a1"/>
+<text class="boxhead" x="742" y="204" text-anchor="start">HEALTHCHECK da imagem</text>
+<text class="boxline" x="742" y="234" text-anchor="start">wget no endpoint de readiness</text>
+<text class="boxmono" x="742" y="258" text-anchor="start">404/500/503 = não saudável</text>
+<text class="boxline" x="742" y="282" text-anchor="start">só HTTP 200 UP passa</text>
+<rect class="card" x="70" y="500" width="290" height="134" rx="14"/>
+<rect x="70" y="500" width="8" height="134" rx="4" fill="#15803d"/>
+<text class="boxhead" x="92" y="534" text-anchor="start">Serviço app</text>
+<text class="boxmono" x="92" y="564" text-anchor="start">127.0.0.1:8080 · read_only</text>
+<text class="boxmono" x="92" y="588" text-anchor="start">cap_drop ALL · no-new-privileges</text>
+<text class="boxline" x="92" y="612" text-anchor="start">stop_grace_period 40s</text>
+<rect class="card" x="395" y="500" width="290" height="134" rx="14"/>
+<rect x="395" y="500" width="8" height="134" rx="4" fill="#1d4ed8"/>
+<text class="boxhead" x="417" y="534" text-anchor="start">Serviço db</text>
+<text class="boxmono" x="417" y="564" text-anchor="start">postgres:16 (fixado por digest)</text>
+<text class="boxmono" x="417" y="588" text-anchor="start">127.0.0.1:54329 · pg_isready</text>
+<text class="boxline" x="417" y="612" text-anchor="start">healthcheck antes da app subir</text>
+<rect class="card" x="720" y="500" width="290" height="134" rx="14"/>
+<rect x="720" y="500" width="8" height="134" rx="4" fill="#6d28d9"/>
+<text class="boxhead" x="742" y="534" text-anchor="start">Volume starter-dev-db</text>
+<text class="boxline" x="742" y="564" text-anchor="start">volume EXTERNO</text>
+<text class="boxline" x="742" y="588" text-anchor="start">docker compose down -v</text>
+<text class="boxline" x="742" y="612" text-anchor="start">nunca apaga dados de dev</text>
+<rect class="chip" x="349" y="214" width="56" height="32" rx="16"/>
+<text class="chiptxt" x="377" y="235" text-anchor="middle">jar</text>
+<rect class="chip" x="662" y="214" width="81" height="32" rx="16"/>
+<text class="chiptxt" x="702" y="235" text-anchor="middle">verifica</text>
+<rect class="chip" x="344" y="404" width="66" height="32" rx="16"/>
+<text class="chiptxt" x="377" y="425" text-anchor="middle">imagem</text>
+<rect class="chip" x="427" y="652" width="225" height="32" rx="16"/>
+<text class="chiptxt" x="540" y="673" text-anchor="middle">depends_on: service_healthy</text>
+<rect class="chip" x="673" y="544" width="58" height="32" rx="16"/>
+<text class="chiptxt" x="702" y="565" text-anchor="middle">dados</text>
+<rect class="card" x="40" y="784" width="1000" height="133" rx="14"/>
+<line x1="540" y1="800" x2="540" y2="901" class="rowline"/>
+<text class="notehead" x="64" y="820" text-anchor="start">Usuários do banco, privilégio mínimo (db-init)</text>
+<text class="notehead" x="564" y="820" text-anchor="start">Endurecimento da stack</text>
+<text class="note" x="64" y="850" text-anchor="start">• starter_admin — só bootstrap</text>
+<text class="note" x="64" y="875" text-anchor="start">• app_migrator — DDL (Flyway)</text>
+<text class="note" x="64" y="900" text-anchor="start">• app_runtime — só DML</text>
+<text class="note" x="564" y="850" text-anchor="start">• portas publicadas só em loopback</text>
+<text class="note" x="564" y="875" text-anchor="start">• três senhas distintas obrigatórias</text>
+<text class="note" x="564" y="900" text-anchor="start">• limites de pids/memória · tmpfs /tmp</text>
+</svg>

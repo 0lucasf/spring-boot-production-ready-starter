@@ -1,0 +1,11 @@
+%% Fonte editável de architecture.pt-BR.svg
+flowchart LR
+    ENV["Config. por ambiente<br/>DB_PASSWORD obrigatória, sem padrão"] --> APP
+    GUARD["Validação fail-fast<br/>DatabaseConfigEnvironmentPostProcessor"] -.-> ENV
+    HTTP["HTTP: só /actuator/health<br/>liveness / readiness"] --> APP
+    subgraph APP["Spring Boot 4.1.4 · Java 21"]
+        JPA["SampleRecord + Repository<br/>Spring Data JPA · HikariCP"]
+        FLY["Flyway V1 + V2<br/>ddl-auto=validate"]
+    end
+    JPA -->|"JDBC · app_runtime (DML)"| DB[("PostgreSQL 16<br/>sample_record")]
+    FLY -->|"DDL · app_migrator"| DB

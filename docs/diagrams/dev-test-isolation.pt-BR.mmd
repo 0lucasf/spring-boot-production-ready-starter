@@ -1,0 +1,13 @@
+%% Fonte editável de dev-test-isolation.pt-BR.svg
+flowchart TB
+    subgraph DEV["Desenvolvimento · compose.yaml"]
+        D1["starter-dev · banco starter<br/>127.0.0.1:54329 · app :8080"]
+        D2[("starter-dev-db<br/>volume EXTERNO")]
+        D1 --> D2
+    end
+    subgraph TEST["Testes · compose.test.yaml"]
+        T1["starter-test · banco starter_test<br/>127.0.0.1:54330 · starter_test_app"]
+        T2[("starter-test-db<br/>volume descartável")]
+        T1 --> T2
+    end
+    GUARD["Trava pgtest: opt-in + allowlist exata<br/>+ usuário dedicado + porta ≠ 54329"] -.-> T1

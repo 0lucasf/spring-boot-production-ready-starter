@@ -1,0 +1,13 @@
+%% Editable source of dev-test-isolation.svg
+flowchart TB
+    subgraph DEV["Development · compose.yaml"]
+        D1["starter-dev · db starter<br/>127.0.0.1:54329 · app :8080"]
+        D2[("starter-dev-db<br/>EXTERNAL volume")]
+        D1 --> D2
+    end
+    subgraph TEST["Tests · compose.test.yaml"]
+        T1["starter-test · db starter_test<br/>127.0.0.1:54330 · starter_test_app"]
+        T2[("starter-test-db<br/>disposable volume")]
+        T1 --> T2
+    end
+    GUARD["pgtest guard: opt-in + exact allowlist<br/>+ dedicated user + port ≠ 54329"] -.-> T1

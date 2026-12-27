@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 925" width="1080" height="925" role="img" aria-labelledby="t d">
+<title id="t">CI pipeline — GitHub Actions</title><desc id="d">CI diagram: push, pull request or manual dispatch runs four parallel jobs — integration tests against real PostgreSQL over TCP, Docker and Compose stack checks, crash recovery after SIGKILL of PostgreSQL, and Trivy vulnerability audit — plus weekly Dependabot updates that each need review and green CI.</desc>
+<style>
+  .bg{fill:#f6f8fb} .card{fill:#ffffff;stroke:#c3cede;stroke-width:1.5}
+  .group{fill:#eef3f9;stroke:#b9c8dc;stroke-width:1.5;stroke-dasharray:7 5}
+  .title{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:30px;font-weight:700;fill:#0f2233}
+  .subtitle{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16.5px;font-weight:400;fill:#486581}
+  .head{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;font-weight:700;fill:#ffffff}
+  .headsub{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;font-weight:400;fill:#dbeafe}
+  .field{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:400;fill:#16324a}
+  .ftype{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14.5px;font-weight:400;fill:#627d98}
+  .tag{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#0b6e6e}
+  .null{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#b45309}
+  .rowline{stroke:#e6edf5;stroke-width:1}
+  .rel{fill:none;stroke:#33506e;stroke-width:2.2}
+  .relapp{fill:none;stroke:#b45309;stroke-width:2.2;stroke-dasharray:8 6}
+  .card-n{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:700;fill:#0f2233}
+  .chip{fill:#ffffff;stroke:#b9c8dc;stroke-width:1.2}
+  .chiptxt{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:14.5px;font-weight:600;fill:#243b53}
+  .notehead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16.5px;font-weight:700;fill:#0f2233}
+  .note{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15.5px;font-weight:400;fill:#334e68}
+  .boxhead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:17.5px;font-weight:700;fill:#0f2233}
+  .boxline{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:400;fill:#334e68}
+  .boxmono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:400;fill:#334e68}
+  .grouplabel{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:700;fill:#33506e}
+  .arrow{fill:#33506e} .arrowapp{fill:#b45309}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#0b1420} .card{fill:#122033;stroke:#33506e}
+    .group{fill:#0e1a2b;stroke:#33506e}
+    .title{fill:#eaf2fb} .subtitle{fill:#9fb3c8}
+    .field{fill:#dbeafe} .ftype{fill:#8aa5bd} .tag{fill:#5eead4} .null{fill:#fbbf24}
+    .rowline{stroke:#1e344d} .rel{stroke:#9fb3c8} .relapp{stroke:#f59e0b}
+    .card-n{fill:#eaf2fb} .chip{fill:#122033;stroke:#33506e} .chiptxt{fill:#dbeafe}
+    .notehead{fill:#eaf2fb} .note{fill:#b8cadd}
+    .boxhead{fill:#eaf2fb} .boxline{fill:#b8cadd} .boxmono{fill:#b8cadd}
+    .grouplabel{fill:#9fb3c8} .arrow{fill:#9fb3c8} .arrowapp{fill:#f59e0b}
+  }
+</style>
+<rect class="bg" x="0" y="0" width="1080" height="925" rx="18"/>
+<text class="title" x="40" y="48" text-anchor="start">CI pipeline — GitHub Actions</text>
+<text class="subtitle" x="40" y="78" text-anchor="start">.github/workflows/ci.yml · actions pinned by SHA · least-privilege permissions (contents: read)</text>
+<line x1="40" y1="96" x2="1040" y2="96" stroke="#0b6e6e" stroke-width="3"/>
+<rect class="group" x="40" y="240" width="1000" height="330" rx="16"/>
+<text class="grouplabel" x="60" y="270" text-anchor="start">4 parallel jobs — all must pass</text>
+<polyline class="rel" points="540,240 540,262"/>
+<circle cx="540" cy="240" r="4.5" class="arrow"/>
+<circle cx="540" cy="262" r="4.5" class="arrow"/>
+<polyline class="relapp" points="540,570 540,610"/>
+<circle cx="540" cy="570" r="4.5" class="arrowapp"/>
+<circle cx="540" cy="610" r="4.5" class="arrowapp"/>
+<rect class="card" x="340" y="130" width="400" height="110" rx="14"/>
+<rect x="340" y="130" width="8" height="110" rx="4" fill="#b45309"/>
+<text class="boxhead" x="362" y="164" text-anchor="start">Triggers</text>
+<text class="boxmono" x="362" y="194" text-anchor="start">push · pull_request · workflow_dispatch</text>
+<text class="boxmono" x="362" y="218" text-anchor="start">concurrency: cancel in progress</text>
+<rect class="card" x="60" y="290" width="225" height="134" rx="14"/>
+<rect x="60" y="290" width="8" height="134" rx="4" fill="#15803d"/>
+<text class="boxhead" x="82" y="324" text-anchor="start">test-postgres-tcp</text>
+<text class="boxline" x="82" y="354" text-anchor="start">integration tests vs</text>
+<text class="boxline" x="82" y="378" text-anchor="start">real PostgreSQL (TCP)</text>
+<text class="boxline" x="82" y="402" text-anchor="start">no mocks for the database</text>
+<rect class="card" x="305" y="290" width="225" height="158" rx="14"/>
+<rect x="305" y="290" width="8" height="158" rx="4" fill="#0369a1"/>
+<text class="boxhead" x="327" y="324" text-anchor="start">docker-compose</text>
+<text class="boxline" x="327" y="354" text-anchor="start">image + Compose stack</text>
+<text class="boxline" x="327" y="378" text-anchor="start">readiness 200 UP</text>
+<text class="boxline" x="327" y="402" text-anchor="start">DB outage/recovery, logs,</text>
+<text class="boxline" x="327" y="426" text-anchor="start">graceful shutdown</text>
+<rect class="card" x="550" y="290" width="225" height="158" rx="14"/>
+<rect x="550" y="290" width="8" height="158" rx="4" fill="#be185d"/>
+<text class="boxhead" x="572" y="324" text-anchor="start">crash-recovery</text>
+<text class="boxline" x="572" y="354" text-anchor="start">PostgreSQL SIGKILLed on</text>
+<text class="boxline" x="572" y="378" text-anchor="start">disposable test volume</text>
+<text class="boxline" x="572" y="402" text-anchor="start">suite must pass again</text>
+<text class="boxline" x="572" y="426" text-anchor="start">after recovery</text>
+<rect class="card" x="795" y="290" width="225" height="158" rx="14"/>
+<rect x="795" y="290" width="8" height="158" rx="4" fill="#6d28d9"/>
+<text class="boxhead" x="817" y="324" text-anchor="start">dependency-audit</text>
+<text class="boxline" x="817" y="354" text-anchor="start">Trivy image audit</text>
+<text class="boxmono" x="817" y="378" text-anchor="start">HIGH/CRITICAL fail the job</text>
+<text class="boxline" x="817" y="402" text-anchor="start">secret + misconfiguration</text>
+<text class="boxline" x="817" y="426" text-anchor="start">scanning of the repo</text>
+<rect class="card" x="340" y="610" width="400" height="110" rx="14"/>
+<rect x="340" y="610" width="8" height="110" rx="4" fill="#64748b"/>
+<text class="boxhead" x="362" y="644" text-anchor="start">Dependabot (weekly)</text>
+<text class="boxmono" x="362" y="674" text-anchor="start">Maven · Docker · Actions updates</text>
+<text class="boxline" x="362" y="698" text-anchor="start">each PR needs review + green CI</text>
+<rect class="chip" x="512" y="224" width="56" height="32" rx="16"/>
+<text class="chiptxt" x="540" y="245" text-anchor="middle">runs</text>
+<rect class="chip" x="500" y="574" width="81" height="32" rx="16"/>
+<text class="chiptxt" x="540" y="595" text-anchor="middle">proposes</text>
+<rect class="card" x="40" y="756" width="1000" height="133" rx="14"/>
+<line x1="540" y1="772" x2="540" y2="873" class="rowline"/>
+<text class="notehead" x="64" y="792" text-anchor="start">What CI proves on every push</text>
+<text class="notehead" x="564" y="792" text-anchor="start">Honest limits</text>
+<text class="note" x="64" y="822" text-anchor="start">• fresh runner: JDK 21 + real PostgreSQL</text>
+<text class="note" x="64" y="847" text-anchor="start">• Docker/Compose stack end to end</text>
+<text class="note" x="64" y="872" text-anchor="start">• crash recovery and Trivy audit</text>
+<text class="note" x="564" y="822" text-anchor="start">• Docker is proven in CI, not on every</text>
+<text class="note" x="564" y="847" text-anchor="start">• developer machine</text>
+<text class="note" x="564" y="872" text-anchor="start">• SBOM (CycloneDX) built on package</text>
+</svg>

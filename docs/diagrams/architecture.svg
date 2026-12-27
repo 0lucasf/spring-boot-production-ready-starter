@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 883" width="1080" height="883" role="img" aria-labelledby="t d">
+<title id="t">Architecture — runtime components</title><desc id="d">Architecture diagram: environment configuration validated fail-fast, the Spring Boot application with SampleRecord JPA entity, HikariCP pool and Flyway migrations, Actuator health probes as the only HTTP surface, and PostgreSQL 16. There is no business API or authentication in the starter.</desc>
+<style>
+  .bg{fill:#f6f8fb} .card{fill:#ffffff;stroke:#c3cede;stroke-width:1.5}
+  .group{fill:#eef3f9;stroke:#b9c8dc;stroke-width:1.5;stroke-dasharray:7 5}
+  .title{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:30px;font-weight:700;fill:#0f2233}
+  .subtitle{font-family:-apple-system,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;font-size:16.5px;font-weight:400;fill:#486581}
+  .head{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:19px;font-weight:700;fill:#ffffff}
+  .headsub{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:13.5px;font-weight:400;fill:#dbeafe}
+  .field{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:16px;font-weight:400;fill:#16324a}
+  .ftype{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14.5px;font-weight:400;fill:#627d98}
+  .tag{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#0b6e6e}
+  .null{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:12.5px;font-weight:700;fill:#b45309}
+  .rowline{stroke:#e6edf5;stroke-width:1}
+  .rel{fill:none;stroke:#33506e;stroke-width:2.2}
+  .relapp{fill:none;stroke:#b45309;stroke-width:2.2;stroke-dasharray:8 6}
+  .card-n{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;font-weight:700;fill:#0f2233}
+  .chip{fill:#ffffff;stroke:#b9c8dc;stroke-width:1.2}
+  .chiptxt{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:14.5px;font-weight:600;fill:#243b53}
+  .notehead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:16.5px;font-weight:700;fill:#0f2233}
+  .note{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15.5px;font-weight:400;fill:#334e68}
+  .boxhead{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:17.5px;font-weight:700;fill:#0f2233}
+  .boxline{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:400;fill:#334e68}
+  .boxmono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:14px;font-weight:400;fill:#334e68}
+  .grouplabel{font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;font-size:15px;font-weight:700;fill:#33506e}
+  .arrow{fill:#33506e} .arrowapp{fill:#b45309}
+  @media (prefers-color-scheme: dark){
+    .bg{fill:#0b1420} .card{fill:#122033;stroke:#33506e}
+    .group{fill:#0e1a2b;stroke:#33506e}
+    .title{fill:#eaf2fb} .subtitle{fill:#9fb3c8}
+    .field{fill:#dbeafe} .ftype{fill:#8aa5bd} .tag{fill:#5eead4} .null{fill:#fbbf24}
+    .rowline{stroke:#1e344d} .rel{stroke:#9fb3c8} .relapp{stroke:#f59e0b}
+    .card-n{fill:#eaf2fb} .chip{fill:#122033;stroke:#33506e} .chiptxt{fill:#dbeafe}
+    .notehead{fill:#eaf2fb} .note{fill:#b8cadd}
+    .boxhead{fill:#eaf2fb} .boxline{fill:#b8cadd} .boxmono{fill:#b8cadd}
+    .grouplabel{fill:#9fb3c8} .arrow{fill:#9fb3c8} .arrowapp{fill:#f59e0b}
+  }
+</style>
+<rect class="bg" x="0" y="0" width="1080" height="883" rx="18"/>
+<text class="title" x="40" y="48" text-anchor="start">Architecture — runtime components</text>
+<text class="subtitle" x="40" y="78" text-anchor="start">Spring Boot 4.1.4 · Java 21 · only real components from src/ and application.properties</text>
+<line x1="40" y1="96" x2="1040" y2="96" stroke="#0b6e6e" stroke-width="3"/>
+<rect class="group" x="330" y="118" width="430" height="560" rx="16"/>
+<text class="grouplabel" x="350" y="148" text-anchor="start">Spring Boot application</text>
+<polyline class="rel" points="290,205 365,205"/>
+<circle cx="290" cy="205" r="4.5" class="arrow"/>
+<circle cx="365" cy="205" r="4.5" class="arrow"/>
+<polyline class="relapp" points="165,330 165,270"/>
+<circle cx="165" cy="330" r="4.5" class="arrowapp"/>
+<circle cx="165" cy="270" r="4.5" class="arrowapp"/>
+<polyline class="rel" points="290,600 327,600 327,240 365,240"/>
+<circle cx="290" cy="600" r="4.5" class="arrow"/>
+<circle cx="365" cy="240" r="4.5" class="arrow"/>
+<polyline class="rel" points="545,270 545,330"/>
+<circle cx="545" cy="270" r="4.5" class="arrow"/>
+<circle cx="545" cy="330" r="4.5" class="arrow"/>
+<polyline class="rel" points="725,390 800,390"/>
+<circle cx="725" cy="390" r="4.5" class="arrow"/>
+<circle cx="800" cy="390" r="4.5" class="arrow"/>
+<polyline class="rel" points="725,570 800,430"/>
+<circle cx="725" cy="570" r="4.5" class="arrow"/>
+<circle cx="800" cy="430" r="4.5" class="arrow"/>
+<rect class="card" x="40" y="150" width="250" height="134" rx="14"/>
+<rect x="40" y="150" width="8" height="134" rx="4" fill="#b45309"/>
+<text class="boxhead" x="62" y="184" text-anchor="start">Environment config</text>
+<text class="boxmono" x="62" y="214" text-anchor="start">DB_URL · DB_USERNAME</text>
+<text class="boxmono" x="62" y="238" text-anchor="start">DB_PASSWORD (required,</text>
+<text class="boxline" x="62" y="262" text-anchor="start">no default)</text>
+<rect class="card" x="40" y="330" width="250" height="158" rx="14"/>
+<rect x="40" y="330" width="8" height="158" rx="4" fill="#b45309"/>
+<text class="boxhead" x="62" y="364" text-anchor="start">Fail-fast validation</text>
+<text class="boxline" x="62" y="394" text-anchor="start">DatabaseConfig-</text>
+<text class="boxline" x="62" y="418" text-anchor="start">EnvironmentPostProcessor</text>
+<text class="boxline" x="62" y="442" text-anchor="start">blank password / bad pool</text>
+<text class="boxline" x="62" y="466" text-anchor="start">refuse startup</text>
+<rect class="card" x="40" y="540" width="250" height="134" rx="14"/>
+<rect x="40" y="540" width="8" height="134" rx="4" fill="#0369a1"/>
+<text class="boxhead" x="62" y="574" text-anchor="start">HTTP (only health)</text>
+<text class="boxmono" x="62" y="604" text-anchor="start">/actuator/health/liveness</text>
+<text class="boxmono" x="62" y="628" text-anchor="start">/actuator/health/readiness</text>
+<text class="boxline" x="62" y="652" text-anchor="start">no details, no components</text>
+<rect class="card" x="365" y="150" width="360" height="134" rx="14"/>
+<rect x="365" y="150" width="8" height="134" rx="4" fill="#15803d"/>
+<text class="boxhead" x="387" y="184" text-anchor="start">StarterApplication</text>
+<text class="boxline" x="387" y="214" text-anchor="start">SampleRecord (@Entity, @Version)</text>
+<text class="boxline" x="387" y="238" text-anchor="start">SampleRecordRepository (JPA)</text>
+<text class="boxline" x="387" y="262" text-anchor="start">graceful shutdown · ECS JSON logs</text>
+<rect class="card" x="365" y="330" width="360" height="134" rx="14"/>
+<rect x="365" y="330" width="8" height="134" rx="4" fill="#15803d"/>
+<text class="boxhead" x="387" y="364" text-anchor="start">HikariCP pool</text>
+<text class="boxline" x="387" y="394" text-anchor="start">bounded, env-tunable timeouts</text>
+<text class="boxmono" x="387" y="418" text-anchor="start">statement/lock timeouts per</text>
+<text class="boxline" x="387" y="442" text-anchor="start">connection · open-in-view off</text>
+<rect class="card" x="365" y="510" width="360" height="158" rx="14"/>
+<rect x="365" y="510" width="8" height="158" rx="4" fill="#6d28d9"/>
+<text class="boxhead" x="387" y="544" text-anchor="start">Flyway owns the schema</text>
+<text class="boxmono" x="387" y="574" text-anchor="start">V1 sample_record (SQL)</text>
+<text class="boxline" x="387" y="598" text-anchor="start">V2 revoke runtime access to</text>
+<text class="boxline" x="387" y="622" text-anchor="start">flyway_schema_history (Java)</text>
+<text class="boxline" x="387" y="646" text-anchor="start">ddl-auto=validate · clean disabled</text>
+<rect class="card" x="800" y="300" width="240" height="134" rx="14"/>
+<rect x="800" y="300" width="8" height="134" rx="4" fill="#1d4ed8"/>
+<text class="boxhead" x="822" y="334" text-anchor="start">PostgreSQL 16</text>
+<text class="boxmono" x="822" y="364" text-anchor="start">sample_record</text>
+<text class="boxmono" x="822" y="388" text-anchor="start">id · name NOT NULL</text>
+<text class="boxline" x="822" y="412" text-anchor="start">version (optimistic lock)</text>
+<rect class="card" x="800" y="510" width="240" height="134" rx="14"/>
+<rect x="800" y="510" width="8" height="134" rx="4" fill="#64748b"/>
+<text class="boxhead" x="822" y="544" text-anchor="start">Not in the starter</text>
+<text class="boxline" x="822" y="574" text-anchor="start">no business API</text>
+<text class="boxline" x="822" y="598" text-anchor="start">no authentication</text>
+<text class="boxline" x="822" y="622" text-anchor="start">no deployment</text>
+<rect class="chip" x="287" y="189" width="81" height="32" rx="16"/>
+<text class="chiptxt" x="327" y="210" text-anchor="middle">env vars</text>
+<rect class="chip" x="121" y="284" width="88" height="32" rx="16"/>
+<text class="chiptxt" x="165" y="305" text-anchor="middle">validates</text>
+<rect class="chip" x="294" y="414" width="66" height="32" rx="16"/>
+<text class="chiptxt" x="327" y="435" text-anchor="middle">probes</text>
+<rect class="chip" x="517" y="284" width="56" height="32" rx="16"/>
+<text class="chiptxt" x="545" y="305" text-anchor="middle">JPA</text>
+<rect class="chip" x="714" y="374" width="96" height="32" rx="16"/>
+<text class="chiptxt" x="762" y="395" text-anchor="middle">JDBC (DML)</text>
+<rect class="chip" x="699" y="484" width="126" height="32" rx="16"/>
+<text class="chiptxt" x="762" y="505" text-anchor="middle">DDL (migrator)</text>
+<rect class="card" x="40" y="714" width="1000" height="133" rx="14"/>
+<line x1="540" y1="730" x2="540" y2="831" class="rowline"/>
+<text class="notehead" x="64" y="750" text-anchor="start">Guaranteed by the code</text>
+<text class="notehead" x="564" y="750" text-anchor="start">Your application still needs</text>
+<text class="note" x="64" y="780" text-anchor="start">• blank DB_PASSWORD refuses startup</text>
+<text class="note" x="64" y="805" text-anchor="start">• Hibernate never creates tables</text>
+<text class="note" x="64" y="830" text-anchor="start">• only health exposed over HTTP</text>
+<text class="note" x="564" y="780" text-anchor="start">• its own domain and API</text>
+<text class="note" x="564" y="805" text-anchor="start">• authentication / security model</text>
+<text class="note" x="564" y="830" text-anchor="start">• observability and deployment review</text>
+</svg>

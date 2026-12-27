@@ -1,0 +1,11 @@
+%% Editable source of docker-postgresql.svg
+flowchart LR
+    subgraph IMG["Dockerfile (digest-pinned)"]
+        BUILD["Temurin 21 JDK<br/>mvnw package"] -->|"jar"| RUN["Temurin 21 JRE Alpine<br/>USER nobody"]
+        RUN --> HC["HEALTHCHECK<br/>readiness must be 200 UP"]
+    end
+    subgraph DEV["compose.yaml · starter-dev"]
+        APP["app · 127.0.0.1:8080<br/>read_only · cap_drop ALL"] -->|"depends_on service_healthy"| DB[("db · postgres:16 digest-pinned<br/>127.0.0.1:54329 · pg_isready")]
+        DB --> VOL[("starter-dev-db<br/>EXTERNAL volume")]
+    end
+    IMG --> APP

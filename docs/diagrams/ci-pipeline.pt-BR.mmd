@@ -1,0 +1,10 @@
+%% Fonte editável de ci-pipeline.pt-BR.svg
+flowchart TB
+    TRIG["push · pull_request · workflow_dispatch<br/>actions fixadas por SHA · contents: read"] --> JOBS
+    subgraph JOBS["4 jobs em paralelo"]
+        J1["test-postgres-tcp<br/>PostgreSQL real via TCP"]
+        J2["docker-compose<br/>readiness 200 UP · queda/volta do banco"]
+        J3["crash-recovery<br/>SIGKILL no PostgreSQL, suíte roda de novo"]
+        J4["dependency-audit<br/>Trivy HIGH/CRITICAL reprova"]
+    end
+    DEP["Dependabot semanal<br/>Maven · Docker · Actions"] -.->|"PR exige revisão + CI verde"| TRIG
