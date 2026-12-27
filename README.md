@@ -163,11 +163,11 @@ Helper scripts: `scripts/setup.sh` checks the toolchain;
 |---|---|---|
 | `DB_URL` | `jdbc:postgresql://127.0.0.1:54329/starter` | JDBC URL |
 | `DB_USERNAME` | `app_runtime` | Runtime database user (DML only in Compose) |
-| `FLYWAY_USERNAME` / `FLYWAY_PASSWORD` | datasource user | Separate migration (DDL) user |
+| `FLYWAY_USERNAME` / `FLYWAY_PASSWORD` | datasource user | Separate migration (DDL) user; `FLYWAY_PASSWORD` is then required (no fallback to `DB_PASSWORD`) |
 | `DB_ADMIN_PASSWORD` | — (required, Compose) | Bootstrap superuser password |
 | `MIGRATION_DB_PASSWORD` | — (required, Compose) | `app_migrator` password |
 | `TEST_DB_PASSWORD` | — (required, test stack) | Disposable test credential |
-| `DB_STATEMENT_TIMEOUT_MS` / `DB_LOCK_TIMEOUT_MS` | `30000` / `5000` | Server-side query/lock timeouts |
+| `DB_STATEMENT_TIMEOUT_MS` / `DB_LOCK_TIMEOUT_MS` | `30000` / `5000` | Server-side query/lock timeouts (positive integers, validated fail-fast) |
 | `DB_PASSWORD` | — (required) | Database password, no default |
 | `DB_NAME` | `starter` | Development database name (Compose only) |
 | `DB_POOL_MAX` | `10` | HikariCP maximum pool size |
@@ -184,7 +184,7 @@ See `.env.example`. Never commit a real `.env`.
 
 ## Tests
 
-36 tests cover health probes and hidden actuator endpoints, negative
+39 tests cover health probes and hidden actuator endpoints, negative
 configuration (blank password, incoherent pool, non-test database),
 production configuration validated directly, graceful shutdown with a
 request genuinely in flight (timed), read-committed visibility and atomic
@@ -195,7 +195,12 @@ optimistic locking (including 16 threads updating the same row — exactly one
 wins), pool exhaustion timing out instead of hanging, and Flyway migration
 state. They run on H2 for speed and, in CI, against real PostgreSQL over TCP;
 the crash-recovery job additionally kills PostgreSQL abruptly and re-runs the
-suite.
+suite. One test is opt-in by environment
+(`FlywayHistoryPrivilegeTests`, reported as skipped without it): against a
+split-role PostgreSQL it proves `app_runtime` cannot select, insert, update,
+delete or truncate `flyway_schema_history` while keeping DML on application
+tables, including tables created after the migrations. CI runs it against
+the Compose stack.
 
 Critical tests were repeated 50 times locally against real PostgreSQL during
 development with zero failures, and the full suite is re-run on every push by
@@ -208,7 +213,8 @@ CI (4 jobs: PostgreSQL TCP, Docker/Compose, crash recovery, Trivy).
 ## Security
 
 See [SECURITY.md](SECURITY.md). Highlights: no default or blank password,
-least-privilege database users (runtime DML only, migrator owns the schema),
+least-privilege database users (runtime DML only and no access to the
+Flyway migration history, migrator owns the schema),
 layered test-database isolation with an external development volume,
 health-only actuator exposure, error responses without leaked messages,
 non-root read-only container, digest-pinned images, SHA-pinned actions,
@@ -222,6 +228,9 @@ production-minded infrastructure, not a deployed production system.
 > have a volume from an earlier version, either start fresh
 > (`docker volume rm` the old volume, losing its data) or create
 > `app_migrator`/`app_runtime` manually with the grants in that script.
+> Migration `V2` additionally revokes any runtime access to
+> `flyway_schema_history` on the next startup, including on volumes
+> created before it existed.
 
 ## Contributing
 
