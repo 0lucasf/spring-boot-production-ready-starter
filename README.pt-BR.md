@@ -23,8 +23,8 @@ os padrões de infraestrutura com testes de integração reais — sem mocks.
 
 ## O que está incluído
 
-- **Java 21 LTS + Spring Boot 4.1.4 + Maven Wrapper 3.9.11** com verificação
-  `distributionSha256Sum` da distribuição do Maven.
+- **Java 21 LTS + Spring Boot 4.1.4 + Maven 3.10.3** (via Maven Wrapper
+  3.4.0) com verificação `distributionSha256Sum` da distribuição do Maven.
 - **PostgreSQL 16 + Flyway**: o schema pertence às migrações
   (`ddl-auto=validate`); o Hibernate nunca cria tabelas.
 - **Pool HikariCP** com tamanho e timeouts ajustáveis por ambiente

@@ -23,8 +23,8 @@ mocks.
 
 ## What is included
 
-- **Java 21 LTS + Spring Boot 4.1.4 + Maven Wrapper 3.9.11** with
-  `distributionSha256Sum` verification of the Maven distribution.
+- **Java 21 LTS + Spring Boot 4.1.4 + Maven 3.10.3** (via Maven Wrapper
+  3.4.0) with `distributionSha256Sum` verification of the Maven distribution.
 - **PostgreSQL 16 + Flyway**: schema is owned by migrations
   (`ddl-auto=validate`); Hibernate never creates tables.
 - **HikariCP pool** with environment-tunable size and timeouts
