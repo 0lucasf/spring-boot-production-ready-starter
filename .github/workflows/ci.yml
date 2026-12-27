@@ -73,6 +73,20 @@ jobs:
             docker run --rm -e DB_PASSWORD= \
               -e DB_URL=jdbc:postgresql://127.0.0.1:5432/starter \
               spring-boot-starter:ci
+      - name: Separate Flyway user without FLYWAY_PASSWORD is rejected (no runtime fallback)
+        run: |
+          scripts/ci/assert-command-rejected.sh "FLYWAY_PASSWORD is required" -- \
+            docker run --rm -e DB_PASSWORD=ci-runtime-only \
+              -e FLYWAY_USERNAME=app_migrator \
+              -e DB_URL=jdbc:postgresql://127.0.0.1:5432/starter \
+              spring-boot-starter:ci
+      - name: Non-numeric statement timeout is rejected fail-fast
+        run: |
+          scripts/ci/assert-command-rejected.sh "DB_STATEMENT_TIMEOUT_MS must be a positive integer" -- \
+            docker run --rm -e DB_PASSWORD=ci-runtime-only \
+              -e DB_STATEMENT_TIMEOUT_MS=not-a-number \
+              -e DB_URL=jdbc:postgresql://127.0.0.1:5432/starter \
+              spring-boot-starter:ci
       - name: Create external development volume (down -v can never delete it)
         run: docker volume create starter-dev-db
       - name: Compose starts db (healthcheck) and app
@@ -112,9 +126,49 @@ jobs:
           scripts/ci/assert-command-rejected.sh "permission denied" -- \
             docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
               -c "create table runtime_must_not_create (id int);"
-          scripts/ci/assert-command-rejected.sh "permission denied" -- \
+          scripts/ci/assert-command-rejected.sh "must be owner of table" -- \
             docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
               -c "drop table sample_record;"
+          # Migration history is not runtime data: default privileges would
+          # grant DML on it, migration V2 revokes it. Runtime cannot read
+          # or write it in any way; the migrator still can.
+          for sql in \
+            "select count(*) from flyway_schema_history;" \
+            "insert into flyway_schema_history default values;" \
+            "update flyway_schema_history set success = true;" \
+            "delete from flyway_schema_history;" \
+            "truncate flyway_schema_history;"; do
+            scripts/ci/assert-command-rejected.sh "permission denied" -- \
+              docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
+                -c "$sql"
+          done
+          # Privilege matrix, not just error text: no table privilege at all
+          # for the runtime role on the history table.
+          priv=$(docker compose exec -T db psql -U starter_admin -d starter -tA \
+            -c "select has_table_privilege('app_runtime', 'flyway_schema_history', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER');")
+          echo "app_runtime privileges on flyway_schema_history: $priv"
+          test "$priv" = "f"
+          docker compose exec -T db psql -U app_migrator -d starter -v ON_ERROR_STOP=1 \
+            -c "select count(*) from flyway_schema_history;"
+          # Future application tables still get runtime DML via default
+          # privileges; only the history table is carved out.
+          docker compose exec -T db psql -U app_migrator -d starter -v ON_ERROR_STOP=1 \
+            -c "create table ci_future_table (id int);"
+          docker compose exec -T db psql -U app_runtime -d starter -v ON_ERROR_STOP=1 \
+            -c "insert into ci_future_table values (1);" \
+            -c "select count(*) from ci_future_table;" \
+            -c "delete from ci_future_table;"
+          docker compose exec -T db psql -U app_migrator -d starter -v ON_ERROR_STOP=1 \
+            -c "drop table ci_future_table;"
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with: { distribution: temurin, java-version: "21", cache: maven }
+      - name: Flyway history privilege test against the Compose stack (split roles)
+        run: |
+          HISTORY_PRIVILEGE_TEST_MIGRATOR_URL=jdbc:postgresql://127.0.0.1:54329/starter \
+          HISTORY_PRIVILEGE_TEST_RUNTIME_URL=jdbc:postgresql://127.0.0.1:54329/starter \
+          HISTORY_PRIVILEGE_TEST_MIGRATOR_PASSWORD="$MIGRATION_DB_PASSWORD" \
+          HISTORY_PRIVILEGE_TEST_RUNTIME_PASSWORD="$DB_PASSWORD" \
+            ./mvnw -B -Dtest=FlywayHistoryPrivilegeTests test
       - name: Database outage - readiness DOWN, liveness stays UP
         run: |
           app_id=$(docker compose ps -q app)

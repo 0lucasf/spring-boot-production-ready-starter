@@ -24,7 +24,7 @@ class DatabaseConfigValidationTests {
     private static Config config(String url, String username, String password, String[] profiles) {
         return new Config(url, username, password, null, null, profiles,
                 "true", "starter_test", "starter_test_app",
-                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L);
+                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L, null, null, null);
     }
 
     @Test
@@ -46,13 +46,68 @@ class DatabaseConfigValidationTests {
     void separateMigrationUserRequiresItsOwnPassword() {
         Config blank = new Config(PG_DEV, "app_runtime", "secret",
                 "app_migrator", " ", NONE, "true", "starter_test", "starter_test_app",
-                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L);
+                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L, null, null, null);
         assertThatThrownBy(() -> validate(blank))
                 .hasMessageContaining("FLYWAY_PASSWORD is required");
         Config ok = new Config(PG_DEV, "app_runtime", "secret",
                 "app_migrator", "migration-secret", NONE, "true", "starter_test", "starter_test_app",
-                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L);
+                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L, null, null, null);
         assertThatCode(() -> validate(ok)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void separateMigrationUserMustNotReuseRuntimePasswordFallback() {
+        // Real-config regression: application.properties resolves
+        // spring.flyway.password from DB_PASSWORD when FLYWAY_PASSWORD is
+        // unset, so the resolved Flyway password equals the runtime one.
+        // That must fail fast instead of silently migrating with the
+        // runtime credential (and failing later with an auth error).
+        Config fallback = new Config(PG_DEV, "app_runtime", "secret",
+                "app_migrator", "secret", NONE, "true", "starter_test", "starter_test_app",
+                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L, null, null, null);
+        assertThatThrownBy(() -> validate(fallback))
+                .hasMessageContaining("FLYWAY_PASSWORD is required")
+                .hasMessageContaining("never reused");
+        // Explicitly setting FLYWAY_PASSWORD (even to the same value) is a
+        // deliberate operator choice and passes.
+        Config explicit = new Config(PG_DEV, "app_runtime", "secret",
+                "app_migrator", "secret", NONE, "true", "starter_test", "starter_test_app",
+                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L, "secret", null, null);
+        assertThatCode(() -> validate(explicit)).doesNotThrowAnyException();
+        // Single-user deployment (no separate migration user) keeps the
+        // fallback and passes without FLYWAY_PASSWORD.
+        Config singleUser = new Config(PG_DEV, "app_runtime", "secret",
+                "app_runtime", "secret", NONE, "true", "starter_test", "starter_test_app",
+                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L, null, null, null);
+        assertThatCode(() -> validate(singleUser)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void serverTimeoutsAreValidatedFailFast() {
+        // Interpolated into connection-init SQL: non-numeric, zero
+        // (PostgreSQL "disabled") and incoherent values fail at startup
+        // with the variable named, not inside pool initialization.
+        assertThatThrownBy(() -> validate(timeouts("abc", null)))
+                .hasMessageContaining("DB_STATEMENT_TIMEOUT_MS must be a positive integer");
+        assertThatThrownBy(() -> validate(timeouts("30000; drop table sample_record", null)))
+                .hasMessageContaining("DB_STATEMENT_TIMEOUT_MS must be a positive integer");
+        assertThatThrownBy(() -> validate(timeouts(" ", null)))
+                .hasMessageContaining("DB_STATEMENT_TIMEOUT_MS must be a positive integer");
+        assertThatThrownBy(() -> validate(timeouts("0", null)))
+                .hasMessageContaining("DB_STATEMENT_TIMEOUT_MS must be a positive integer");
+        assertThatThrownBy(() -> validate(timeouts(null, "-1")))
+                .hasMessageContaining("DB_LOCK_TIMEOUT_MS must be a positive integer");
+        assertThatThrownBy(() -> validate(timeouts("1000", "5000")))
+                .hasMessageContaining("must not exceed DB_STATEMENT_TIMEOUT_MS");
+        assertThatCode(() -> validate(timeouts("30000", "5000"))).doesNotThrowAnyException();
+        assertThatCode(() -> validate(timeouts(null, null))).doesNotThrowAnyException();
+    }
+
+    private static Config timeouts(String statement, String lock) {
+        return new Config(PG_DEV, "app_runtime", "secret", null, null, NONE,
+                "true", "starter_test", "starter_test_app",
+                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L,
+                null, statement, lock);
     }
 
     @Test
@@ -65,7 +120,7 @@ class DatabaseConfigValidationTests {
     void pgtestRequiresExplicitOptIn() {
         Config noOptIn = new Config(PG_TEST, "starter_test_app", "secret", null, null, PGTEST,
                 null, "starter_test", "starter_test_app",
-                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L);
+                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L, null, null, null);
         assertThatThrownBy(() -> validate(noOptIn))
                 .hasMessageContaining("STARTER_ALLOW_TEST_DATABASE=true");
     }
@@ -90,7 +145,7 @@ class DatabaseConfigValidationTests {
     void pgtestRefusesReservedAllowlistOverride() {
         Config reserved = new Config(PG_DEV, "starter_test_app", "secret", null, null, PGTEST,
                 "true", "starter", "starter_test_app",
-                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L);
+                10, 2, 10000L, 5000L, 600000L, 1800000L, 300000L, 60000L, null, null, null);
         assertThatThrownBy(() -> validate(reserved)).hasMessageContaining("reserved");
     }
 
@@ -145,7 +200,7 @@ class DatabaseConfigValidationTests {
                                long idle, long lifetime, long keepalive, long leak) {
         return new Config(PG_DEV, "app_runtime", "secret", null, null, NONE,
                 "true", "starter_test", "starter_test_app",
-                max, minIdle, conn, validation, idle, lifetime, keepalive, leak);
+                max, minIdle, conn, validation, idle, lifetime, keepalive, leak, null, null, null);
     }
 
     @Test
