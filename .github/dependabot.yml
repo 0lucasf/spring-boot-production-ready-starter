@@ -25,6 +25,21 @@ updates:
     labels: [dependencies, docker]
     commit-message:
       prefix: "build(deps)"
+  # Compose images (postgres) are a separate ecosystem: "docker" above
+  # only reads the Dockerfile, so the digest-pinned postgres in
+  # compose.yaml/compose.test.yaml was never proposed an update.
+  # PostgreSQL stays on major 16; a major bump is a separate decision.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]
+    labels: [dependencies, docker]
+    commit-message:
+      prefix: "build(deps)"
   - package-ecosystem: github-actions
     directory: /
     schedule:
