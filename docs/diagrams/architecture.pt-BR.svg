@@ -38,7 +38,7 @@
 </style>
 <rect class="bg" x="0" y="0" width="1080" height="883" rx="18"/>
 <text class="title" x="40" y="48" text-anchor="start">Arquitetura — componentes em execução</text>
-<text class="subtitle" x="40" y="78" text-anchor="start">Spring Boot 4.1.4 · Java 21 · só componentes reais de src/ e application.properties</text>
+<text class="subtitle" x="40" y="78" text-anchor="start">Spring Boot 4.2.1 · Java 21 · só componentes reais de src/ e application.properties</text>
 <line x1="40" y1="96" x2="1040" y2="96" stroke="#0b6e6e" stroke-width="3"/>
 <rect class="group" x="330" y="118" width="430" height="560" rx="16"/>
 <text class="grouplabel" x="350" y="140" text-anchor="start">Aplicação Spring Boot</text>

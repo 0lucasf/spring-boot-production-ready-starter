@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/0lucasf/spring-boot-production-ready-starter/actions/workflows/ci.yml/badge.svg)](https://github.com/0lucasf/spring-boot-production-ready-starter/actions/workflows/ci.yml)
 [![Java 21](https://img.shields.io/badge/Java-21_LTS-orange)](https://openjdk.org/projects/jdk/21/)
-[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.1.4-brightgreen)](https://spring.io/projects/spring-boot)
+[![Spring Boot](https://img.shields.io/badge/Spring_Boot-4.2.1-brightgreen)](https://spring.io/projects/spring-boot)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-blue)](https://www.postgresql.org/)
 [![Licença: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
@@ -23,7 +23,7 @@ os padrões de infraestrutura com testes de integração reais — sem mocks.
 
 ## O que está incluído
 
-- **Java 21 LTS + Spring Boot 4.1.4 + Maven 3.10.3** (via Maven Wrapper
+- **Java 21 LTS + Spring Boot 4.2.1 + Maven 3.10.3** (via Maven Wrapper
   3.4.0) com verificação `distributionSha256Sum` da distribuição do Maven.
 - **PostgreSQL 16 + Flyway**: o schema pertence às migrações
   (`ddl-auto=validate`); o Hibernate nunca cria tabelas.

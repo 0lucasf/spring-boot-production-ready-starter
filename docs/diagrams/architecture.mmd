@@ -3,7 +3,7 @@ flowchart LR
     ENV["Environment config<br/>DB_PASSWORD required, no default"] --> APP
     GUARD["Fail-fast validation<br/>DatabaseConfigEnvironmentPostProcessor"] -.-> ENV
     HTTP["HTTP: only /actuator/health<br/>liveness / readiness"] --> APP
-    subgraph APP["Spring Boot 4.1.4 · Java 21"]
+    subgraph APP["Spring Boot 4.2.1 · Java 21"]
         JPA["SampleRecord + Repository<br/>Spring Data JPA · HikariCP"]
         FLY["Flyway V1 + V2<br/>ddl-auto=validate"]
     end

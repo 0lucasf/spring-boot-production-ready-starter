@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- README badges/text and architecture diagrams now state Spring Boot
+  4.2.1, matching `pom.xml` (they still said 4.1.4 after the Dependabot
+  parent bump). Historical changelog entries and the versioned evidence
+  snapshot keep the version they were recorded with.
 - `CONTRIBUTING.md` development commands synchronized with the isolated
   test stack (opt-in, dedicated test user/credential, exact allowlist,
   external development volume).
